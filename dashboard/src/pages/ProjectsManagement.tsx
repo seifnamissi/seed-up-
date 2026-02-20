@@ -7,6 +7,7 @@ import { Badge } from '@components/Badge';
 import { Modal } from '@components/Modal';
 import { ConfirmDialog } from '@components/ConfirmDialog';
 import { Card } from '@components/Card';
+import { RiskIndicator } from '@components/RiskIndicator';
 import { formatDate, formatCurrency, calculateProgress, getErrorMessage } from '@utils/helpers';
 import { Eye, Trash2 } from 'lucide-react';
 
@@ -36,6 +37,7 @@ export const ProjectsManagementPage = () => {
     ownerCin: '',
     imageUrl: '',
     risks: '',
+    riskLevel: 'MODERATE',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -182,6 +184,7 @@ export const ProjectsManagementPage = () => {
       ownerCin: '',
       imageUrl: '',
       risks: '',
+      riskLevel: 'MODERATE',
     });
     setImageFile(null);
     setImagePreview('');
@@ -242,6 +245,7 @@ export const ProjectsManagementPage = () => {
     data.append('ownerCin', formData.ownerCin || '');
     data.append('ownerBio', formData.ownerBio || '');
     data.append('risks', formData.risks || '');
+    data.append('riskLevel', formData.riskLevel);
     data.append('image', imageFile);
 
     createProjectMutation.mutate(data);
@@ -387,13 +391,11 @@ export const ProjectsManagementPage = () => {
                 <p><strong>Status:</strong> <Badge status={selectedProject.status}>{selectedProject.status}</Badge></p>
                 <p><strong>Porteur:</strong> {selectedProject.porteur?.firstName} {selectedProject.porteur?.lastName}</p>
                 <p><strong>Created:</strong> {formatDate(selectedProject.createdAt)}</p>
-                <div style={{ marginTop: '12px' }}>
-                  <label style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>Change Status</label>
-                  <select
-                    className="select-input"
-                    value={pendingStatus || selectedProject.status}
-                    onChange={(e) => {
-                      const newStatus = e.target.value;
+              {selectedProject.riskLevel && (
+                <div style={{ marginTop: '12px', padding: '12px', backgroundColor: '#f9fafb', borderRadius: '6px' }}>
+                  <RiskIndicator riskLevel={selectedProject.riskLevel} size="medium" />
+                </div>
+              )}
                       if (newStatus !== selectedProject.status) {
                         setPendingStatus(newStatus);
                         setStatusChange({ project: selectedProject, status: newStatus, originalStatus: selectedProject.status });
@@ -694,6 +696,26 @@ export const ProjectsManagementPage = () => {
               placeholder="Décrivez l'expérience et les compétences du porteur de projet..."
               required
             />
+          </div>
+
+          <div className="form-group">
+            <label>Niveau de risque du projet *</label>
+            <select
+              className="select-input"
+              value={formData.riskLevel}
+              onChange={(e) => setFormData({ ...formData, riskLevel: e.target.value as any })}
+              required
+              style={{ marginBottom: '15px' }}
+            >
+              <option value="VERY_LOW">⭐ Très Faible - Projet établi, revenus gérés</option>
+              <option value="LOW">🟢 Faible - Faible volatilité, marché stable</option>
+              <option value="MODERATE">🟡 Modéré - Risque équilibré, marché normal</option>
+              <option value="HIGH">🔴 Élevé - Volatilité élevée, marché changeant</option>
+              <option value="VERY_HIGH">⚠️ Très Élevé - Projet nouveau, marché incertain</option>
+            </select>
+            <div style={{ padding: '12px', backgroundColor: '#f3f4f6', borderRadius: '4px', marginBottom: '15px' }}>
+              <RiskIndicator riskLevel={formData.riskLevel as any} size="medium" />
+            </div>
           </div>
 
           <div className="form-group">

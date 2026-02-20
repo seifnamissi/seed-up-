@@ -24,17 +24,26 @@ export interface KycProfile {
   updatedAt: string;
 }
 
+export type RiskLevel = 'VERY_LOW' | 'LOW' | 'MODERATE' | 'HIGH' | 'VERY_HIGH';
+
 export interface Project {
   id: string;
   title: string;
   description: string;
   category: string;
-  targetAmount: number;
+  targetAmount?: number;
+  fundingTarget?: number;
   amountCollected: number;
   porteurId: string;
   porteur?: User;
-  status: 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'FUNDED' | 'CLOSED' | 'DEFAULTED';
-  fundingDeadline: string;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'FUNDED' | 'CLOSED' | 'DEFAULTED' | 'REJECTED';
+  fundingDeadline?: string;
+  riskLevel?: RiskLevel;
+  minimumInvestment?: number;
+  interestRate?: number;
+  durationMonths?: number;
+  location?: string;
+  imageUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

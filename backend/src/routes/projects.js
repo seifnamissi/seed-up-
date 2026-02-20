@@ -14,11 +14,12 @@ const createProjectSchema = z.object({
     title: z.string().min(2),
     description: z.string().min(3),
     category: z.string().optional(),
+    location: z.string().optional(),
     fundingTarget: z.number().positive(),
     minimumInvestment: z.number().positive(),
     interestRate: z.number().positive().max(999.99).optional(),
     durationMonths: z.number().int().positive().optional(),
-    riskLevel: z.string().optional(),
+    riskLevel: z.enum(['VERY_LOW', 'LOW', 'MODERATE', 'HIGH', 'VERY_HIGH']).default('MODERATE'),
   }),
 });
 
@@ -140,7 +141,8 @@ router.post('/admin/create', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_
     ownerName, 
     ownerCin, 
     ownerBio, 
-    risks 
+    risks,
+    riskLevel
   } = req.body;
   
   if (!title || !description || !goalAmount) {
@@ -170,7 +172,7 @@ router.post('/admin/create', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_
     minimumInvestment: parseFloat(minimumInvestment) || 0,
     durationMonths: duration ? parseInt(duration) : null,
     interestRate: interestRate,
-    riskLevel: risks ? risks[0] : null,
+    riskLevel: riskLevel || 'MODERATE',
     imageUrl: imageUrl,
   }, req.user.id);
   

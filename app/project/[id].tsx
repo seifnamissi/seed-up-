@@ -22,6 +22,7 @@ import { colors, commonStyles, buttonStyles } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '@/utils/api';
+import { RiskIndicator } from '@/components/RiskIndicator';
 
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -258,6 +259,12 @@ export default function ProjectDetailScreen() {
                 </View>
               )}
             </View>
+
+            {project.riskLevel && (
+              <View style={styles.riskContainer}>
+                <RiskIndicator riskLevel={project.riskLevel} size="medium" showLabel={true} />
+              </View>
+            )}
 
             <Text style={styles.title}>{project.title}</Text>
             {project.endDate && (
@@ -716,5 +723,11 @@ const styles = StyleSheet.create({
   },
   investModalButton: {
     flex: 1,
+  },
+  riskContainer: {
+    marginBottom: 24,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 16,
   },
 });

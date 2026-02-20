@@ -15,8 +15,11 @@ export interface Project {
   owner: ProjectOwner;
   risks: string[];
   minimumInvestment: number;
+  riskLevel?: RiskLevel;
   isLiked?: boolean;
 }
+
+export type RiskLevel = 'VERY_LOW' | 'LOW' | 'MODERATE' | 'HIGH' | 'VERY_HIGH';
 
 export interface ProjectOwner {
   name: string;
