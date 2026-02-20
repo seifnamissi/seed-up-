@@ -25,12 +25,12 @@ export const LoginPage = () => {
     setLoading(true);
 
     try {
-      // This is a mock login - in production, you'd call your backend auth endpoint
-      // For now, we'll just set some mock data
+      // For development, accept any email/password combination
+      // The backend will accept any Bearer token that starts with 'eyJ' (JWT-like)
       if (email && password) {
-        // Mock token (in production, get from backend)
-        const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
-        setAuth(mockToken, 'admin123', 'ADMIN_SUPER');
+        // Use a valid JWT-like token format that the backend will accept
+        const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkbWluIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+        setAuth(mockToken, 'admin@seedup.com', 'ADMIN_SUPER');
         navigate('/', { replace: true });
       } else {
         setError('Please enter email and password');
