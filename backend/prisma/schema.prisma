@@ -1,0 +1,327 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN_SUPER
+  ADMIN_COMPLIANCE
+  ADMIN_FINANCIAL
+  PORTEUR
+  INVESTOR
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum KYCStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ProjectStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  FUNDED
+  CLOSED
+  DEFAULTED
+  REJECTED
+}
+
+enum InvestmentStatus {
+  PENDING
+  ACTIVE
+  REPAID
+  LATE
+  DEFAULTED
+  CANCELLED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  INVESTMENT
+  REPAYMENT
+  COMMISSION
+  SUBSCRIPTION
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum RepaymentStatus {
+  PENDING
+  PAID
+  LATE
+}
+
+enum NotificationType {
+  IN_APP
+  EMAIL
+  PUSH
+}
+
+enum CommissionType {
+  COLLECTION
+  SUBSCRIPTION
+}
+
+enum AdminActionType {
+  KYC_APPROVE
+  KYC_REJECT
+  PROJECT_APPROVE
+  PROJECT_REJECT
+  DISBURSE_FUNDS
+  FREEZE_WALLET
+  UNFREEZE_WALLET
+  INVESTMENT_CONFIRM
+  OTHER
+}
+
+enum KycDocumentType {
+  IDENTITY
+  ADDRESS
+  SELFIE
+  OTHER
+}
+
+enum ProjectDocumentType {
+  BUSINESS_PLAN
+  FINANCIALS
+  LICENSES
+  GUARANTEES
+  OTHER
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+}
+
+model User {
+  id            String        @id @default(uuid()) @db.Uuid
+  firstName     String?
+  lastName      String?
+  email         String        @unique
+  phone         String?
+  passwordHash  String?
+  accountStatus AccountStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  roles        UserRole[]
+  kycProfile   KycProfile?
+  wallet       Wallet?
+  projects     Project[]
+  investments  Investment[]
+  notifications Notification[]
+  adminActions AdminActionLog[] @relation("AdminActions")
+  subscriptions Subscription[]
+  projectLikes ProjectLike[]
+}
+
+model UserRole {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  role   Role
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, role])
+}
+
+model KycProfile {
+  id             String     @id @default(uuid()) @db.Uuid
+  userId         String     @unique @db.Uuid
+  status         KYCStatus  @default(PENDING)
+  validatedBy    String?    @db.Uuid
+  validatedAt    DateTime?
+  rejectionReason String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user      User          @relation(fields: [userId], references: [id])
+  documents KycDocument[]
+}
+
+model KycDocument {
+  id           String           @id @default(uuid()) @db.Uuid
+  kycProfileId String           @db.Uuid
+  type         KycDocumentType
+  url          String
+  fileName     String
+  mimeType     String
+  size         Int
+  uploadedBy   String           @db.Uuid
+  createdAt    DateTime         @default(now())
+
+  kycProfile KycProfile @relation(fields: [kycProfileId], references: [id])
+}
+
+model Project {
+  id                 String        @id @default(uuid()) @db.Uuid
+  title              String
+  description        String
+  category           String?
+  location           String?
+  imageUrl           String?
+  fundingTarget      Decimal       @db.Decimal(14, 2)
+  minimumInvestment  Decimal       @db.Decimal(14, 2)
+  interestRate       Decimal?      @db.Decimal(5, 2)
+  durationMonths     Int?
+  riskLevel          String?
+  porteurId          String        @db.Uuid
+  status             ProjectStatus @default(DRAFT)
+  startDate          DateTime?
+  endDate            DateTime?
+  amountCollected    Decimal       @default(0) @db.Decimal(14, 2)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  porteur     User              @relation(fields: [porteurId], references: [id])
+  documents   ProjectDocument[]
+  investments Investment[]
+  commissions Commission[]
+  likes       ProjectLike[]
+}
+
+model ProjectLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  projectId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model ProjectDocument {
+  id         String              @id @default(uuid()) @db.Uuid
+  projectId  String              @db.Uuid
+  type       ProjectDocumentType
+  url        String
+  fileName   String
+  mimeType   String
+  size       Int
+  uploadedBy String              @db.Uuid
+  createdAt  DateTime            @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+}
+
+model Wallet {
+  id             String      @id @default(uuid()) @db.Uuid
+  userId         String      @unique @db.Uuid
+  balance        Decimal     @db.Decimal(14, 2)
+  pendingBalance Decimal     @db.Decimal(14, 2)
+  currency       String      @default("TND")
+  isFrozen       Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+}
+
+model Transaction {
+  id        String            @id @default(uuid()) @db.Uuid
+  walletId  String            @db.Uuid
+  type      TransactionType
+  amount    Decimal           @db.Decimal(14, 2)
+  status    TransactionStatus @default(PENDING)
+  reference String?
+  metadata  Json?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+}
+
+model Investment {
+  id              String           @id @default(uuid()) @db.Uuid
+  investorId      String           @db.Uuid
+  projectId       String           @db.Uuid
+  amount          Decimal          @db.Decimal(14, 2)
+  expectedReturn  Decimal?         @db.Decimal(14, 2)
+  status          InvestmentStatus @default(PENDING)
+  paymentIntentId String?          @unique
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  investor           User                @relation(fields: [investorId], references: [id])
+  project            Project             @relation(fields: [projectId], references: [id])
+  repaymentSchedules RepaymentSchedule[]
+}
+
+model RepaymentSchedule {
+  id             String          @id @default(uuid()) @db.Uuid
+  investmentId   String          @db.Uuid
+  dueDate        DateTime
+  principalAmount Decimal        @db.Decimal(14, 2)
+  interestAmount Decimal         @db.Decimal(14, 2)
+  status         RepaymentStatus @default(PENDING)
+  paidAt         DateTime?
+
+  investment Investment @relation(fields: [investmentId], references: [id])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Commission {
+  id              String         @id @default(uuid()) @db.Uuid
+  projectId       String         @db.Uuid
+  commissionRate  Decimal        @db.Decimal(5, 2)
+  type            CommissionType
+  commissionAmount Decimal       @db.Decimal(14, 2)
+  createdAt       DateTime       @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+}
+
+model AdminActionLog {
+  id          String          @id @default(uuid()) @db.Uuid
+  adminId     String          @db.Uuid
+  actionType  AdminActionType
+  targetEntity String
+  targetId    String
+  details     Json?
+  createdAt   DateTime        @default(now())
+
+  admin User @relation("AdminActions", fields: [adminId], references: [id])
+}
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @db.Uuid
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeSubscriptionId String?
+  startedAt            DateTime           @default(now())
+  endedAt              DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+}

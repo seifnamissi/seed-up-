@@ -1,0 +1,81 @@
+.badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--active,
+.badge--approved {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.badge--pending,
+.badge--pending_approval {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge--rejected,
+.badge--defaulted,
+.badge--suspended {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.badge--draft,
+.badge--closed,
+.badge--cancelled {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.badge--funded {
+  background-color: #cffafe;
+  color: #164e63;
+}
+
+.badge--repaid {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.badge--late {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge--info {
+  background-color: #e0f2fe;
+  color: #075985;
+}
+
+.badge--success {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.badge--warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge--danger {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.badge--sent {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.badge--email,
+.badge--in_app,
+.badge--push {
+  background-color: #e0f2fe;
+  color: #075985;
+}
