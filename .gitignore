@@ -7,6 +7,12 @@ dist/
 web-build/
 expo-env.d.ts
 
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
 *.orig.*
 *.jks
 *.p8
@@ -15,10 +21,6 @@ expo-env.d.ts
 *.mobileprovision
 
 .metro-health-check*
-
-npm-debug.*
-yarn-debug.*
-yarn-error.*
 
 .DS_Store
 *.pem
