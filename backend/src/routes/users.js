@@ -21,14 +21,17 @@ router.get('/me', authMiddleware, asyncHandler(async (req, res) => {
   res.json({
     id: user.id,
     email: user.email,
-    name: user.name || 'User',
+    firstName: user.firstName,
+    lastName: user.lastName,
+    name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'User',
     phone: user.phone,
     avatar: user.avatar,
     accountStatus: user.accountStatus,
     roles: user.roles.map((r) => r.role),
     kycStatus: user.kycProfile?.status || 'PENDING',
     balance: user.wallet?.balance?.toString() || '0',
-    totalGains: '0', // Will be calculated from investments
+    pendingBalance: user.wallet?.pendingBalance?.toString() || '0',
+    totalGains: '0',
     createdAt: user.createdAt,
   });
 }));
