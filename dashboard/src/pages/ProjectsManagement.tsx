@@ -391,11 +391,18 @@ export const ProjectsManagementPage = () => {
                 <p><strong>Status:</strong> <Badge status={selectedProject.status}>{selectedProject.status}</Badge></p>
                 <p><strong>Porteur:</strong> {selectedProject.porteur?.firstName} {selectedProject.porteur?.lastName}</p>
                 <p><strong>Created:</strong> {formatDate(selectedProject.createdAt)}</p>
-              {selectedProject.riskLevel && (
-                <div style={{ marginTop: '12px', padding: '12px', backgroundColor: '#f9fafb', borderRadius: '6px' }}>
-                  <RiskIndicator riskLevel={selectedProject.riskLevel} size="medium" />
-                </div>
-              )}
+                {selectedProject.riskLevel && (
+                  <div style={{ marginTop: '12px', padding: '12px', backgroundColor: '#f9fafb', borderRadius: '6px' }}>
+                    <RiskIndicator riskLevel={selectedProject.riskLevel} size="medium" />
+                  </div>
+                )}
+                <div style={{ marginTop: '12px' }}>
+                  <label style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>Change Status</label>
+                  <select
+                    className="select-input"
+                    value={pendingStatus || selectedProject.status}
+                    onChange={(e) => {
+                      const newStatus = e.target.value;
                       if (newStatus !== selectedProject.status) {
                         setPendingStatus(newStatus);
                         setStatusChange({ project: selectedProject, status: newStatus, originalStatus: selectedProject.status });
