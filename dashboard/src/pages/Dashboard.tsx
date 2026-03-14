@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import api from '@services/api';
 import { DashboardStatsGrid } from '@components/StatCard';
 import { Card } from '@components/Card';
@@ -6,6 +7,7 @@ import { getErrorMessage } from '@utils/helpers';
 import '../styles/pages.css';
 
 export const DashboardPage = () => {
+  const navigate = useNavigate();
   const { data: stats, isLoading, isError, error } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: () => api.getDashboardStats(),
@@ -48,6 +50,12 @@ export const DashboardPage = () => {
         pendingKyc={pendingKyc}
         suspendedUsers={suspendedUsers}
         activeInvestments={activeInvestments}
+        onUsersClick={() => navigate('/users')}
+        onProjectsClick={() => navigate('/projects')}
+        onPendingApprovalsClick={() => navigate('/pending-projects')}
+        onPendingKycClick={() => navigate('/kyc')}
+        onSuspendedUsersClick={() => navigate('/users')}
+        onInvestmentsClick={() => navigate('/investments')}
         totalFundsCollected={totalFundsCollected}
       />
 

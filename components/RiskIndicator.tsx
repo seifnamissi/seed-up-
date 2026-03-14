@@ -91,25 +91,25 @@ export const RiskIndicator: React.FC<RiskIndicatorProps> = ({
   return (
     <View style={[StyleSheet.create({
       container: {
-        backgroundColor: color.light,
-        borderRadius: 8,
-        padding: 12,
+        backgroundColor: 'transparent',
+        borderRadius: 6,
+        padding: 8,
       },
     }).container]}>
       {showLabel && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: styles.gap }}>
-          <Text style={{ fontSize: styles.labelSize, fontWeight: '600', color: '#374151' }}>
-            Niveau de Risque
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: styles.gap, alignItems: 'center' }}>
+          <Text style={{ fontSize: styles.labelSize - 1, fontWeight: '500', color: '#6b7280' }}>
+            Risque
           </Text>
-          <Text style={{ fontSize: styles.labelSize, fontWeight: '700', color: color.primary }}>
+          <Text style={{ fontSize: styles.labelSize - 1, fontWeight: '600', color: color.primary }}>
             {label}
           </Text>
         </View>
       )}
       <View style={{
         width: '100%',
-        height: styles.barHeight,
-        backgroundColor: '#e5e7eb',
+        height: styles.barHeight - 2,
+        backgroundColor: '#f3f4f6',
         borderRadius: styles.barHeight / 2,
         overflow: 'hidden',
       }}>

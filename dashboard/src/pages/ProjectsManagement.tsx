@@ -43,6 +43,11 @@ export const ProjectsManagementPage = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>('');
   const [createError, setCreateError] = useState('');
+  
+  // State for updating project image
+  const [newImageFile, setNewImageFile] = useState<File | null>(null);
+  const [newImagePreview, setNewImagePreview] = useState<string>('');
+  const [isEditingImage, setIsEditingImage] = useState(false);
 
   const safeProgress = (collected: number, target: number) => {
     if (!target || Number.isNaN(target)) return 0;
@@ -169,6 +174,24 @@ export const ProjectsManagementPage = () => {
     },
   });
 
+  const updateImageMutation = useMutation({
+    mutationFn: ({ projectId, imageFile }: { projectId: string; imageFile: File }) => 
+      api.updateProjectImage(projectId, imageFile),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      // Update the selected project with new image
+      const updatedProject = response.data;
+      setSelectedProject(updatedProject);
+      setIsEditingImage(false);
+      setNewImageFile(null);
+      setNewImagePreview('');
+    },
+    onError: (error: any) => {
+      console.error('Image update error:', error);
+      alert('Failed to update image: ' + (error?.response?.data?.error || error?.message));
+    },
+  });
+
   const resetForm = () => {
     setFormData({
       title: '',
@@ -215,6 +238,46 @@ export const ProjectsManagementPage = () => {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleNewImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image size must be less than 5MB');
+        return;
+      }
+
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert('Please select a valid image file');
+        return;
+      }
+
+      setNewImageFile(file);
+
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleUpdateImage = () => {
+    if (!selectedProject || !newImageFile) return;
+    updateImageMutation.mutate({
+      projectId: selectedProject.id,
+      imageFile: newImageFile,
+    });
+  };
+
+  const handleCancelImageEdit = () => {
+    setIsEditingImage(false);
+    setNewImageFile(null);
+    setNewImagePreview('');
   };
 
   const handleCreateProject = (e: React.FormEvent) => {
@@ -294,6 +357,9 @@ export const ProjectsManagementPage = () => {
             onClick={() => {
               setSelectedProject(row);
               setIsModalOpen(true);
+              setIsEditingImage(false);
+              setNewImageFile(null);
+              setNewImagePreview('');
             }}
           >
             <Eye size={16} /> Details
@@ -363,18 +429,60 @@ export const ProjectsManagementPage = () => {
           setSelectedProject(null);
           setPendingStatus(null);
           setStatusChange(null);
+          setIsEditingImage(false);
+          setNewImageFile(null);
+          setNewImagePreview('');
         }}
         size="lg"
       >
         {selectedProject && (
           <div className="project-modal">
             {selectedProject.imageUrl && (
-              <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px', position: 'relative' }}>
                 <img 
-                  src={selectedProject.imageUrl.startsWith('http') ? selectedProject.imageUrl : `http://localhost:3000${selectedProject.imageUrl}`}
+                  src={(isEditingImage && newImagePreview) ? newImagePreview : 
+                       (selectedProject.imageUrl.startsWith('http') ? selectedProject.imageUrl : `http://localhost:3000${selectedProject.imageUrl}`)}
                   alt={selectedProject.title}
                   style={{ width: '100%', height: '300px', objectFit: 'cover', borderRadius: '8px' }}
                 />
+                
+                {!isEditingImage ? (
+                  <div style={{ marginTop: '10px', display: 'flex', gap: '10px' }}>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setIsEditingImage(true)}
+                      style={{ fontSize: '14px' }}
+                    >
+                      Modifier l'image
+                    </Button>
+                  </div>
+                ) : (
+                  <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleNewImageChange}
+                      style={{ flex: 1 }}
+                    />
+                    <Button
+                      variant="success"
+                      onClick={handleUpdateImage}
+                      disabled={!newImageFile || updateImageMutation.isPending}
+                      loading={updateImageMutation.isPending}
+                      style={{ fontSize: '14px' }}
+                    >
+                      Enregistrer
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={handleCancelImageEdit}
+                      disabled={updateImageMutation.isPending}
+                      style={{ fontSize: '14px' }}
+                    >
+                      Annuler
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
             

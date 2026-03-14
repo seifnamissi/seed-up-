@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, TextInput, Alert, Text, TouchableOpacity } from 'react-native';
-import { supabase } from '../../utils/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 import { Stack } from 'expo-router';
 
 export default function Signup() {
@@ -8,22 +8,27 @@ export default function Signup() {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [role, setRole] = useState('investor'); // default
+    const { signUpWithEmail: signUpWithEmailAction } = useAuth();
 
-    async function signUpWithEmail() {
-        setLoading(true);
-        const { error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    role: role
-                }
-            }
-        });
+    async function handleSignUp() {
+        if (!email.trim() || !password) {
+            Alert.alert('Champs requis', 'Saisissez votre email et votre mot de passe.');
+            return;
+        }
 
-        if (error) Alert.alert(error.message);
-        else Alert.alert('Check your inbox for email verification!');
-        setLoading(false);
+        try {
+            setLoading(true);
+            await signUpWithEmailAction({
+                email: email.trim(),
+                password,
+                role: role === 'porteur' ? 'PORTEUR' : 'INVESTOR',
+            });
+            Alert.alert('Compte cree', 'Votre compte a ete cree et vous etes maintenant connecte.');
+        } catch (error: any) {
+            Alert.alert('Creation impossible', error?.message || 'Impossible de creer le compte');
+        } finally {
+            setLoading(false);
+        }
     }
 
     return (
@@ -72,10 +77,12 @@ export default function Signup() {
             <View style={[styles.verticallySpaced, styles.mt20]}>
                 <TouchableOpacity
                     style={[styles.button, loading && styles.disabled]}
-                    onPress={signUpWithEmail}
+                    onPress={handleSignUp}
                     disabled={loading}
                 >
-                    <Text style={styles.buttonText}>{loading ? 'Loading...' : 'Sign up'}</Text>
+                    <Text style={styles.buttonText}>
+                        {loading ? 'Loading...' : 'Sign up'}
+                    </Text>
                 </TouchableOpacity>
             </View>
         </View>

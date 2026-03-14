@@ -4,6 +4,30 @@ import { useAuthStore } from '@contexts/authStore';
 import { Button } from '@components/Button';
 import '../styles/auth.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const ADMIN_ROLES = ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'];
+
+/** Build a dev-only JWT whose payload contains email + roles so the backend
+ *  dev-fallback path assigns the correct role to the auto-created user. */
+function buildDevAdminToken(email: string): string {
+  const toBase64Url = (str: string) =>
+    btoa(unescape(encodeURIComponent(str)))
+      .replace(/=/g, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_');
+
+  const header = toBase64Url(JSON.stringify({ alg: 'none', typ: 'JWT' }));
+  const payload = toBase64Url(
+    JSON.stringify({
+      sub: `admin-dev-${email}`,
+      email,
+      roles: ['ADMIN_SUPER'],
+      iat: Math.floor(Date.now() / 1000),
+    })
+  );
+  return `${header}.${payload}.dev`;
+}
+
 export const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -12,7 +36,6 @@ export const LoginPage = () => {
   const navigate = useNavigate();
   const { token, setAuth } = useAuthStore();
 
-  // Redirect if already authenticated
   useEffect(() => {
     if (token) {
       navigate('/', { replace: true });
@@ -22,21 +45,55 @@ export const LoginPage = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!email || !password) {
+      setError('Please enter email and password');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // For development, accept any email/password combination
-      // The backend will accept any Bearer token that starts with 'eyJ' (JWT-like)
-      if (email && password) {
-        // Use a valid JWT-like token format that the backend will accept
-        const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkbWluIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
-        setAuth(mockToken, 'admin@seedup.com', 'ADMIN_SUPER');
+      // Try real backend login first
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.token && data.user) {
+        const roles: string[] = Array.isArray(data.user.roles) ? data.user.roles : [];
+        const isAdmin = roles.some((r) => ADMIN_ROLES.includes(r));
+        if (!isAdmin) {
+          setError('Access denied: admin account required');
+          return;
+        }
+        setAuth(data.token, data.user.id, roles[0] || 'ADMIN_SUPER');
         navigate('/', { replace: true });
-      } else {
-        setError('Please enter email and password');
+        return;
       }
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
+
+      // In development, fall back to a dev token so the backend can create an
+      // auto-provisioned admin account via its dev-fallback path.
+      if (import.meta.env.DEV) {
+        const devToken = buildDevAdminToken(email);
+        setAuth(devToken, `admin-dev-${email}`, 'ADMIN_SUPER');
+        navigate('/', { replace: true });
+        return;
+      }
+
+      setError(data.error || 'Invalid credentials');
+    } catch {
+      // Network failure: in dev still allow access via dev token
+      if (import.meta.env.DEV) {
+        const devToken = buildDevAdminToken(email);
+        setAuth(devToken, `admin-dev-${email}`, 'ADMIN_SUPER');
+        navigate('/', { replace: true });
+        return;
+      }
+      setError('Cannot connect to the backend server');
     } finally {
       setLoading(false);
     }
@@ -90,7 +147,7 @@ export const LoginPage = () => {
         </form>
 
         <p className="login-footer">
-          For demo purposes, use any email and password
+          Use your admin credentials, or any email/password in development mode
         </p>
       </div>
     </div>

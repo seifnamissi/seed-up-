@@ -22,6 +22,12 @@ interface Notification {
   createdAt: string;
 }
 
+interface DeliveryResult {
+  createdCount?: number;
+  recipients?: string[];
+  recipientType?: string;
+}
+
 export const NotificationsManagementPage = () => {
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -29,6 +35,7 @@ export const NotificationsManagementPage = () => {
   const [filterStatus, setFilterStatus] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
+  const [lastDelivery, setLastDelivery] = useState<DeliveryResult | null>(null);
   const queryClient = useQueryClient();
 
   // Form state for creating notifications
@@ -36,8 +43,36 @@ export const NotificationsManagementPage = () => {
     title: '',
     message: '',
     type: 'EMAIL' as 'IN_APP' | 'EMAIL' | 'PUSH',
+    recipientMode: 'emails' as 'emails' | 'audience',
+    recipientType: 'all' as 'all' | 'investors' | 'porteurs' | 'pending_kyc' | 'active',
     recipientEmails: '',
   });
+
+  const selectedEmails = formData.recipientEmails
+    .split(',')
+    .map((email) => email.trim())
+    .filter((email) => email.length > 0);
+
+  const { data: usersResponse } = useQuery({
+    queryKey: ['notification-recipient-users'],
+    queryFn: () => api.getUsers(1, 500),
+  });
+
+  const availableUsers = Array.isArray(usersResponse?.data) ? usersResponse.data : [];
+
+  const toggleRecipientEmail = (email: string) => {
+    const normalized = email.trim().toLowerCase();
+    const currentSet = new Set(selectedEmails.map((e) => e.toLowerCase()));
+
+    if (currentSet.has(normalized)) {
+      const next = selectedEmails.filter((e) => e.toLowerCase() !== normalized);
+      setFormData({ ...formData, recipientEmails: next.join(', ') });
+      return;
+    }
+
+    const next = [...selectedEmails, email.trim()];
+    setFormData({ ...formData, recipientEmails: next.join(', ') });
+  };
 
   // Mock data - replace with actual API calls
   const { data: notificationsList, isLoading, isError, error } = useQuery({
@@ -64,7 +99,8 @@ export const NotificationsManagementPage = () => {
     mutationFn: async (data: any) => {
       return api.createNotification(data);
     },
-    onSuccess: () => {
+    onSuccess: (response: any) => {
+      setLastDelivery(response?.data || null);
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
       setIsCreateModalOpen(false);
       resetForm();
@@ -96,6 +132,8 @@ export const NotificationsManagementPage = () => {
       title: '',
       message: '',
       type: 'EMAIL',
+      recipientMode: 'emails',
+      recipientType: 'all',
       recipientEmails: '',
     });
   };
@@ -105,6 +143,16 @@ export const NotificationsManagementPage = () => {
       .split(',')
       .map((email) => email.trim())
       .filter((email) => email);
+
+    if (formData.recipientMode === 'audience') {
+      createMutation.mutate({
+        title: formData.title,
+        message: formData.message,
+        type: formData.type,
+        recipientType: formData.recipientType,
+      });
+      return;
+    }
 
     createMutation.mutate({
       title: formData.title,
@@ -194,6 +242,23 @@ export const NotificationsManagementPage = () => {
       </div>
 
       <Card>
+        {lastDelivery && (
+          <div className="alert-banner alert-banner--success" style={{ marginBottom: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <strong>
+                Delivered: {lastDelivery.createdCount || 0} notification(s)
+                {lastDelivery.recipientType ? ` to audience "${lastDelivery.recipientType}"` : ''}
+              </strong>
+              {Array.isArray(lastDelivery.recipients) && lastDelivery.recipients.length > 0 && (
+                <div style={{ fontSize: '13px', wordBreak: 'break-word' }}>
+                  Recipients: {lastDelivery.recipients.slice(0, 12).join(', ')}
+                  {lastDelivery.recipients.length > 12 ? ` ... (+${lastDelivery.recipients.length - 12})` : ''}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {isError && (
           <div className="alert-banner alert-banner--error">
             {getErrorMessage(error as any, 'Failed to load notifications')}
@@ -336,18 +401,89 @@ export const NotificationsManagementPage = () => {
           </div>
 
           <div className="form-group">
-            <label>Recipient Emails * (comma-separated)</label>
-            <textarea
-              className="form-input"
-              rows={3}
-              value={formData.recipientEmails}
-              onChange={(e) => setFormData({ ...formData, recipientEmails: e.target.value })}
-              placeholder="user1@example.com, user2@example.com, user3@example.com"
+            <label>Recipient Mode *</label>
+            <select
+              className="select-input"
+              value={formData.recipientMode}
+              onChange={(e) => setFormData({ ...formData, recipientMode: e.target.value as any })}
               required
-            />
-            <small style={{ color: '#666' }}>
-              Separate multiple emails with commas
-            </small>
+            >
+              <option value="emails">Specific Emails</option>
+              <option value="audience">Audience Group</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Recipient Emails * (comma-separated)</label>
+            {formData.recipientMode === 'emails' ? (
+              <>
+                <textarea
+                  className="form-input"
+                  rows={3}
+                  value={formData.recipientEmails}
+                  onChange={(e) => setFormData({ ...formData, recipientEmails: e.target.value })}
+                  placeholder="user1@example.com, user2@example.com, user3@example.com"
+                  required
+                />
+                <small style={{ color: '#666' }}>
+                  Use exact account emails, separated by commas.
+                </small>
+
+                <div style={{ marginTop: '10px' }}>
+                  <div style={{ fontWeight: 600, marginBottom: '6px' }}>Select Existing Users</div>
+                  <div
+                    style={{
+                      maxHeight: '180px',
+                      overflowY: 'auto',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                      padding: '8px',
+                      background: '#fafafa',
+                    }}
+                  >
+                    {availableUsers.length === 0 ? (
+                      <div style={{ color: '#666', fontSize: '13px' }}>No users loaded</div>
+                    ) : (
+                      availableUsers.map((user: any) => {
+                        const email = String(user.email || '').trim();
+                        const checked = selectedEmails.some((e) => e.toLowerCase() === email.toLowerCase());
+                        return (
+                          <label
+                            key={user.id || email}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', cursor: 'pointer' }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleRecipientEmail(email)}
+                            />
+                            <span style={{ fontSize: '13px' }}>{email}</span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <select
+                  className="select-input"
+                  value={formData.recipientType}
+                  onChange={(e) => setFormData({ ...formData, recipientType: e.target.value as any })}
+                  required
+                >
+                  <option value="all">All users</option>
+                  <option value="investors">All investors</option>
+                  <option value="porteurs">All project owners</option>
+                  <option value="pending_kyc">Users with pending KYC</option>
+                  <option value="active">Active users</option>
+                </select>
+                <small style={{ color: '#666' }}>
+                  Recommended to ensure web and mobile users receive the notification.
+                </small>
+              </>
+            )}
           </div>
 
           <div className="modal-actions" style={{ marginTop: '20px' }}>
@@ -375,7 +511,9 @@ export const NotificationsManagementPage = () => {
       <ConfirmDialog
         isOpen={confirmSendOpen}
         title="Send Notification"
-        description="This will send the notification to the listed recipients."
+        description={formData.recipientMode === 'audience'
+          ? 'This will send the notification to the selected audience group.'
+          : 'This will send the notification to the listed recipient emails.'}
         confirmLabel="Send"
         confirmVariant="primary"
         onConfirm={() => {

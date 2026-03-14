@@ -17,4 +17,19 @@ router.get('/actions', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLI
   res.json(actions);
 }));
 
+// List all KYC profiles (optionally filtered by status)
+router.get('/kyc', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLIANCE'), asyncHandler(async (req, res) => {
+  const { status } = req.query;
+  const where = status ? { status: status.toUpperCase() } : {};
+  const profiles = await prisma.kycProfile.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+    include: {
+      documents: true,
+      user: { select: { id: true, firstName: true, lastName: true, email: true } },
+    },
+  });
+  res.json(profiles);
+}));
+
 module.exports = { adminRouter: router };

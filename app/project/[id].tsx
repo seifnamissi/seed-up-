@@ -18,6 +18,7 @@ import {
 import { useStripe } from '@/utils/StripeProvider';
 import { useAuth } from '@/contexts/AuthContext';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, commonStyles, buttonStyles } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -46,8 +47,11 @@ export default function ProjectDetailScreen() {
   
   const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(false);
+  const [isLikeLoading, setIsLikeLoading] = useState(false);
   const [showInvestModal, setShowInvestModal] = useState(false);
   const [investAmount, setInvestAmount] = useState('');
+  const [showRateModal, setShowRateModal] = useState(false);
+  const [rateValue, setRateValue] = useState('');
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +70,15 @@ export default function ProjectDetailScreen() {
     }
     fetchProjectDetails();
   }, [idStr]);
+
+  // Reload project when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      if (idStr && typeof idStr === 'string' && idStr.length >= 10) {
+        fetchProjectDetails();
+      }
+    }, [idStr])
+  );
 
   const fetchProjectDetails = async () => {
     try {
@@ -89,8 +102,20 @@ export default function ProjectDetailScreen() {
       
       console.log('Fetching project details for id:', idStr, 'length:', idStr.length);
       
-      const data = await api.get(`/projects/${idStr}`);
+      // Fetch both project details and user's likes
+      const [projectData, likesData] = await Promise.allSettled([
+        api.get(`/projects/${idStr}`, { skipAuth: true }),
+        api.get('/projects/likes/user'),
+      ]);
+      
+      const data = projectData.status === 'fulfilled' ? projectData.value : null;
+      const likedProjects = likesData.status === 'fulfilled' ? likesData.value : [];
+      const likedProjectIds = Array.isArray(likedProjects) 
+        ? likedProjects.map((p: any) => p.id) 
+        : [];
+      
       console.log('Project data received:', data);
+      console.log('User liked projects:', likedProjectIds);
       
       if (data) {
         // Convert relative image URL to absolute URL
@@ -98,6 +123,10 @@ export default function ProjectDetailScreen() {
           data.imageUrl = `${api.defaults.baseURL}${data.imageUrl}`;
         }
         setProject(data);
+        // Set initial favorite state from user's liked projects
+        const isProjectLiked = likedProjectIds.includes(data.id) || data.isLiked || false;
+        console.log('Is project liked:', isProjectLiked);
+        setIsFavorite(isProjectLiked);
       } else {
         setError('Projet non trouvé');
       }
@@ -160,6 +189,7 @@ export default function ProjectDetailScreen() {
 
   const handleInvest = async () => {
     if (!project) return;
+    if (project.isSpecial) return;
     const amount = parseFloat(investAmount);
     const minInvest = Math.round(project.minimumInvestment);
     if (isNaN(amount) || amount < minInvest) {
@@ -210,6 +240,64 @@ export default function ProjectDetailScreen() {
     }
   };
 
+  const handleToggleLike = async () => {
+    if (!project || isLikeLoading) return;
+    
+    const newLikedState = !isFavorite;
+    setIsFavorite(newLikedState);
+    setIsLikeLoading(true);
+
+    try {
+      if (newLikedState) {
+        await api.post(`/projects/${project.id}/like`, {});
+      } else {
+        await api.delete(`/projects/${project.id}/like`);
+      }
+      // Update project state with isLiked
+      if (project) {
+        setProject({ ...project, isLiked: newLikedState });
+      }
+    } catch (error) {
+      console.error('Failed to toggle like:', error);
+      // Revert on error
+      setIsFavorite(!newLikedState);
+      Alert.alert('Erreur', 'Impossible de modifier le favoris');
+    } finally {
+      setIsLikeLoading(false);
+    }
+  };
+
+  const handleSubmitRate = async () => {
+    if (!project) return;
+    const rate = parseFloat(rateValue);
+    const minRate = Number(project.minRate ?? 0);
+    const maxRate = Number(project.maxRate ?? 0);
+
+    if (Number.isNaN(rate)) {
+      Alert.alert('Taux invalide', 'Veuillez saisir un taux valide');
+      return;
+    }
+
+    if (minRate && rate < minRate) {
+      Alert.alert('Taux invalide', `Le taux minimum est ${minRate}%`);
+      return;
+    }
+
+    if (maxRate && rate > maxRate) {
+      Alert.alert('Taux invalide', `Le taux maximum est ${maxRate}%`);
+      return;
+    }
+
+    try {
+      await api.post(`/projects/${project.id}/rates`, { rate });
+      Alert.alert('Merci', 'Votre taux a ete soumis');
+      setShowRateModal(false);
+      setRateValue('');
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message || 'Soumission echouee');
+    }
+  };
+
   return (
     <>
       <Stack.Screen
@@ -236,7 +324,7 @@ export default function ProjectDetailScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.favoriteButton}
-              onPress={() => setIsFavorite(!isFavorite)}
+              onPress={handleToggleLike}
             >
               <View style={styles.iconButton}>
                 <IconSymbol
@@ -253,26 +341,9 @@ export default function ProjectDetailScreen() {
               <View style={[styles.badge, { backgroundColor: colors.primary }]}>
                 <Text style={styles.badgeText}>{project.category || 'Autre'}</Text>
               </View>
-              {daysLeft > 0 && (
-                <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-                  <Text style={styles.badgeText}>⏱️ {daysLeft} jours</Text>
-                </View>
-              )}
             </View>
 
-            {project.riskLevel && (
-              <View style={styles.riskContainer}>
-                <RiskIndicator riskLevel={project.riskLevel} size="medium" showLabel={true} />
-              </View>
-            )}
-
             <Text style={styles.title}>{project.title}</Text>
-            {project.endDate && (
-              <Text style={styles.deadline}>
-                Date limite: {new Date(project.endDate).toLocaleDateString('fr-FR')} ({daysLeft}{' '}
-                jours restants)
-              </Text>
-            )}
 
             <View style={styles.fundingCard}>
               <View style={styles.fundingHeader}>
@@ -302,14 +373,36 @@ export default function ProjectDetailScreen() {
                   <IconSymbol name="person.2.fill" size={20} color={colors.primary} />
                   <Text style={styles.statText}>{project.investments?.length || 0} investisseurs</Text>
                 </View>
-                {project.interestRate && (
+                {project.isSpecial ? (
                   <View style={styles.statItem}>
-                    <IconSymbol name="chart.line.uptrend.xyaxis" size={20} color={colors.success} />
-                    <Text style={styles.statText}>+{project.interestRate}% retour estimé</Text>
+                    <IconSymbol name="chart.bar.fill" size={20} color={colors.accent} />
+                    <Text style={styles.statText}>
+                      {project.minRate ?? 0}% - {project.maxRate ?? 0}% taux
+                    </Text>
                   </View>
+                ) : (
+                  project.interestRate && (
+                    <View style={styles.statItem}>
+                      <IconSymbol name="chart.line.uptrend.xyaxis" size={20} color={colors.success} />
+                      <Text style={styles.statText}>+{project.interestRate}% retour estimé</Text>
+                    </View>
+                  )
                 )}
               </View>
             </View>
+
+            {project.isSpecial && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Fourchette de taux</Text>
+                <View style={styles.rateBar}>
+                  <View style={styles.rateFill} />
+                </View>
+                <View style={styles.rateLabels}>
+                  <Text style={styles.rateLabel}>{project.minRate ?? 0}% min</Text>
+                  <Text style={styles.rateLabel}>{project.maxRate ?? 0}% max</Text>
+                </View>
+              </View>
+            )}
 
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Description</Text>
@@ -340,15 +433,10 @@ export default function ProjectDetailScreen() {
               <Text style={styles.description}>{project.description}</Text>
             </View>
 
-            {project.riskLevel && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Profil de risque</Text>
-                <View style={styles.riskItem}>
-                  <IconSymbol name="exclamationmark.triangle" size={16} color={colors.warning} />
-                  <Text style={styles.riskText}>Niveau de risque: {project.riskLevel}</Text>
-                </View>
-              </View>
-            )}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Profil de risque</Text>
+              <RiskIndicator riskLevel={project.riskLevel || 'MODERATE'} size="medium" showLabel={true} />
+            </View>
 
             <View style={styles.minimumCard}>
               <IconSymbol name="info.circle" size={24} color={colors.primary} />
@@ -362,64 +450,126 @@ export default function ProjectDetailScreen() {
           </View>
         </ScrollView>
 
-        {showInvestModal ? (
-          <KeyboardAvoidingView 
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.investModal}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-          >
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-              <View style={styles.investModalOverlay}>
-                <TouchableWithoutFeedback>
-                  <View style={styles.investModalContent}>
-                    <Text style={styles.investModalTitle}>Montant d&apos;investissement</Text>
-                    <TextInput
-                      style={styles.investInput}
-                      placeholder={`Min. ${Math.round(parseFloat(project.minimumInvestment))} TND`}
-                      placeholderTextColor={colors.textSecondary}
-                      keyboardType="numeric"
-                      value={investAmount}
-                      onChangeText={setInvestAmount}
-                      autoFocus
-                      returnKeyType="done"
-                      onSubmitEditing={handleInvest}
-                    />
-                    <View style={styles.investModalButtons}>
-                      <TouchableOpacity
-                        style={[buttonStyles.outline, styles.investModalButton]}
-                        onPress={() => {
-                          Keyboard.dismiss();
-                          setShowInvestModal(false);
-                        }}
-                      >
-                        <Text style={[commonStyles.buttonText, { color: colors.primary }]}>Annuler</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[buttonStyles.primary, styles.investModalButton]}
-                        onPress={handleInvest}
-                      >
-                        <Text style={commonStyles.buttonText}>Confirmer</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </TouchableWithoutFeedback>
-              </View>
-            </TouchableWithoutFeedback>
-          </KeyboardAvoidingView>
-        ) : (
-          <View style={styles.footer}>
-            <TouchableOpacity
-              style={styles.investButton}
-              onPress={() => setShowInvestModal(true)}
+        {project.isSpecial ? (
+          showRateModal ? (
+            <KeyboardAvoidingView 
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.investModal}
+              keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
             >
-              <LinearGradient
-                colors={[colors.primary, colors.secondary]}
-                style={styles.investButtonGradient}
+              <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                <View style={styles.investModalOverlay}>
+                  <TouchableWithoutFeedback>
+                    <View style={styles.investModalContent}>
+                      <Text style={styles.investModalTitle}>Soumettre votre taux</Text>
+                      <TextInput
+                        style={styles.investInput}
+                        placeholder={`${project.minRate ?? 0}% - ${project.maxRate ?? 0}%`}
+                        placeholderTextColor={colors.textSecondary}
+                        keyboardType="numeric"
+                        value={rateValue}
+                        onChangeText={setRateValue}
+                        autoFocus
+                        returnKeyType="done"
+                        onSubmitEditing={handleSubmitRate}
+                      />
+                      <View style={styles.investModalButtons}>
+                        <TouchableOpacity
+                          style={[buttonStyles.outline, styles.investModalButton]}
+                          onPress={() => {
+                            Keyboard.dismiss();
+                            setShowRateModal(false);
+                          }}
+                        >
+                          <Text style={[commonStyles.buttonText, { color: colors.primary }]}>Annuler</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[buttonStyles.primary, styles.investModalButton]}
+                          onPress={handleSubmitRate}
+                        >
+                          <Text style={commonStyles.buttonText}>Soumettre</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </TouchableWithoutFeedback>
+                </View>
+              </TouchableWithoutFeedback>
+            </KeyboardAvoidingView>
+          ) : (
+            <View style={styles.footer}>
+              <TouchableOpacity
+                style={styles.investButton}
+                onPress={() => setShowRateModal(true)}
               >
-                <Text style={styles.investButtonText}>Investir maintenant</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
+                <LinearGradient
+                  colors={[colors.primary, colors.secondary]}
+                  style={styles.investButtonGradient}
+                >
+                  <Text style={styles.investButtonText}>Soumettre maintenant</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          )
+        ) : (
+          showInvestModal ? (
+            <KeyboardAvoidingView 
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.investModal}
+              keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+            >
+              <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                <View style={styles.investModalOverlay}>
+                  <TouchableWithoutFeedback>
+                    <View style={styles.investModalContent}>
+                      <Text style={styles.investModalTitle}>Montant d&apos;investissement</Text>
+                      <TextInput
+                        style={styles.investInput}
+                        placeholder={`Min. ${Math.round(parseFloat(project.minimumInvestment))} TND`}
+                        placeholderTextColor={colors.textSecondary}
+                        keyboardType="numeric"
+                        value={investAmount}
+                        onChangeText={setInvestAmount}
+                        autoFocus
+                        returnKeyType="done"
+                        onSubmitEditing={handleInvest}
+                      />
+                      <View style={styles.investModalButtons}>
+                        <TouchableOpacity
+                          style={[buttonStyles.outline, styles.investModalButton]}
+                          onPress={() => {
+                            Keyboard.dismiss();
+                            setShowInvestModal(false);
+                          }}
+                        >
+                          <Text style={[commonStyles.buttonText, { color: colors.primary }]}>Annuler</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[buttonStyles.primary, styles.investModalButton]}
+                          onPress={handleInvest}
+                        >
+                          <Text style={commonStyles.buttonText}>Confirmer</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </TouchableWithoutFeedback>
+                </View>
+              </TouchableWithoutFeedback>
+            </KeyboardAvoidingView>
+          ) : (
+            <View style={styles.footer}>
+              <TouchableOpacity
+                style={styles.investButton}
+                onPress={() => setShowInvestModal(true)}
+              >
+                <LinearGradient
+                  colors={[colors.primary, colors.secondary]}
+                  style={styles.investButtonGradient}
+                >
+                  <Text style={styles.investButtonText}>Investir maintenant</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          )
         )}
       </View>
     </>
@@ -584,6 +734,27 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.textSecondary,
     lineHeight: 24,
+  },
+  rateBar: {
+    height: 10,
+    backgroundColor: colors.highlight,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  rateFill: {
+    height: '100%',
+    backgroundColor: colors.accent,
+    borderRadius: 6,
+  },
+  rateLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  rateLabel: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   ownerCard: {
     flexDirection: 'row',

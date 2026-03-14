@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
-    "dev": "cross-env EXPO_NO_TELEMETRY=1 expo start --tunnel",
+    "dev": "cross-env EXPO_NO_TELEMETRY=1 expo start --lan",
     "android": "cross-env EXPO_NO_TELEMETRY=1 expo start --android",
     "ios": "cross-env EXPO_NO_TELEMETRY=1 expo start --ios",
     "web": "cross-env EXPO_NO_TELEMETRY=1 expo start --web",
@@ -35,6 +35,7 @@
     "expo-image-picker": "~17.0.10",
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.11",
+    "expo-local-authentication": "~17.0.8",
     "expo-network": "~8.0.8",
     "expo-router": "~6.0.21",
     "expo-splash-screen": "~31.0.13",

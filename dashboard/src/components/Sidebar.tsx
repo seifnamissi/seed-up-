@@ -36,6 +36,7 @@ export const Sidebar = () => {
       title: 'Operations',
       items: [
         { icon: FileText, label: 'Projects', path: '/projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: FileText, label: 'Special Projects', path: '/special-projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
         { icon: AlertCircle, label: 'Pending Projects', path: '/pending-projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
         { icon: Archive, label: 'Project History', path: '/project-history', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
         { icon: TrendingUp, label: 'Investments', path: '/investments', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL'] },
@@ -48,7 +49,7 @@ export const Sidebar = () => {
       title: 'Governance',
       items: [
         { icon: Users, label: 'Users', path: '/users', roles: ['ADMIN_SUPER'] },
-        { icon: Shield, label: 'Admin Action Logs', path: '/audit-logs', roles: ['ADMIN_SUPER'] },
+        { icon: Shield, label: 'Admin Action Logs', path: '/audit-logs', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'] },
       ],
     },
   ];

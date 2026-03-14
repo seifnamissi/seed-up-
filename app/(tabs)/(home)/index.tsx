@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,22 @@ import {
   Animated,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, commonStyles } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import ProjectCard from '@/components/ProjectCard';
-import { categories } from '@/data/mockData';
 import { api } from '@/utils/api';
 import { LinearGradient } from 'expo-linear-gradient';
+
+const categories = [
+  { id: 'tous', label: 'Tous', icon: '🌍' },
+  { id: 'immobilier', label: 'Immobilier', icon: '🏢' },
+  { id: 'innovation', label: 'Innovation', icon: '💡' },
+  { id: 'agriculture', label: 'Agriculture', icon: '🌱' },
+  { id: 'energie', label: 'Énergie', icon: '⚡' },
+  { id: 'commerce', label: 'Commerce', icon: '🛍️' },
+  { id: 'sante', label: 'Santé', icon: '❤️' },
+];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -25,17 +35,57 @@ export default function HomeScreen() {
   const [projects, setProjects] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const scrollY = new Animated.Value(0);
+  const refreshInProgressRef = useRef(false);
+  const lastRefreshAtRef = useRef(0);
 
-  useEffect(() => {
-    loadProjects();
+  const refreshHomeData = React.useCallback(async () => {
+    const now = Date.now();
+    if (refreshInProgressRef.current) return;
+    if (now - lastRefreshAtRef.current < 1000) return;
+
+    refreshInProgressRef.current = true;
+    try {
+      await Promise.all([loadProjects(), loadUnreadNotifications()]);
+      lastRefreshAtRef.current = Date.now();
+    } finally {
+      refreshInProgressRef.current = false;
+    }
   }, []);
+
+  // Reload projects when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      refreshHomeData();
+
+      const intervalId = setInterval(() => {
+        refreshHomeData();
+      }, 5000);
+
+      return () => {
+        clearInterval(intervalId);
+      };
+    }, [refreshHomeData])
+  );
+
+  const loadUnreadNotifications = async () => {
+    try {
+      const notifications = await api.get('/notifications');
+      if (Array.isArray(notifications)) {
+        const unread = notifications.filter((n: any) => !n.isRead).length;
+        setUnreadCount(unread);
+      }
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    }
+  };
 
   const loadProjects = async () => {
     try {
       setIsLoading(true);
       const [projectsResult, likesResult] = await Promise.allSettled([
-        api.get('/projects'),
+        api.get('/projects', { skipAuth: true }),
         api.get('/projects/likes/user'),
       ]);
 
@@ -120,9 +170,11 @@ export default function HomeScreen() {
               onPress={() => router.push('/notifications')}
             >
               <IconSymbol name="bell.fill" size={24} color={colors.card} />
-              <View style={styles.notificationBadge}>
-                <Text style={styles.notificationBadgeText}>3</Text>
-              </View>
+              {unreadCount > 0 && (
+                <View style={styles.notificationBadge}>
+                  <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
+                </View>
+              )}
             </TouchableOpacity>
             <View style={styles.performanceBadge}>
               <IconSymbol name="arrow.up.right" size={16} color={colors.card} />
@@ -183,6 +235,7 @@ export default function HomeScreen() {
               key={project.id}
               project={project}
               isInitiallyLiked={likedIds.includes(project.id)}
+              onLikeToggle={loadProjects}
             />
           ))}
         </ScrollView>

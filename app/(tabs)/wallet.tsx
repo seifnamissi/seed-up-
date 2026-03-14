@@ -83,7 +83,7 @@ export default function WalletScreen() {
           projectId: inv.projectId,
           projectTitle: inv.project?.title || 'Project',
           amount: parseFloat(inv.amount) || 0,
-          returnRate: parseFloat(inv.expectedReturn) || 0,
+          returnRate: Number(inv.expectedReturn ?? 0) || 0,
           status: inv.status || 'ACTIVE',
         }));
         setInvestments(transformedInvestments);
@@ -212,10 +212,10 @@ export default function WalletScreen() {
                 </View>
                 <View>
                   <Text style={styles.investmentTitle} numberOfLines={1}>{inv.projectTitle}</Text>
-                  <Text style={styles.investmentAmount}>{inv.currentValue.toLocaleString()} TND</Text>
+                  <Text style={styles.investmentAmount}>{inv.amount.toLocaleString()} TND</Text>
                 </View>
                 <View style={[styles.badge, { backgroundColor: colors.success + '20' }]}>
-                  <Text style={[styles.badgeText, { color: colors.success }]}>+{inv.estimatedReturn}%</Text>
+                  <Text style={[styles.badgeText, { color: colors.success }]}>+{inv.returnRate}%</Text>
                 </View>
               </TouchableOpacity>
             ))}

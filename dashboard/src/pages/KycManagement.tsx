@@ -106,7 +106,7 @@ export const KycManagementPage = () => {
         {isError && (
           <div className="alert-banner alert-banner--error">
             {(error as any)?.response?.status === 404
-              ? 'Backend Missing: GET /kyc (pending list)'
+              ? 'Backend Missing: GET /admin/kyc (pending list)'
               : getErrorMessage(error as any, 'Failed to load KYC requests')}
           </div>
         )}

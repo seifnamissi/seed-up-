@@ -6,6 +6,7 @@ import { LoginPage } from '@pages/Login';
 import { DashboardPage } from '@pages/Dashboard';
 import { KycManagementPage } from '@pages/KycManagement';
 import { ProjectsManagementPage } from '@pages/ProjectsManagement';
+import { SpecialProjectsPage } from '@pages/SpecialProjects';
 import { ProjectHistoryPage } from '@pages/ProjectHistory';
 import PendingProjects from '@pages/PendingProjects';
 import { InvestmentsPage } from '@pages/Investments';
@@ -45,6 +46,7 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/kyc" element={<KycManagementPage />} />
             <Route path="/projects" element={<ProjectsManagementPage />} />
+            <Route path="/special-projects" element={<SpecialProjectsPage />} />
             <Route path="/pending-projects" element={<PendingProjects />} />
             <Route path="/project-history" element={<ProjectHistoryPage />} />
             <Route path="/investments" element={<InvestmentsPage />} />

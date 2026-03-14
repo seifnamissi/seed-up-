@@ -1,5 +1,6 @@
 const express = require('express');
 const { healthRouter } = require('./health');
+const { authRouter } = require('./auth');
 const { projectRouter } = require('./projects');
 const { investmentRouter } = require('./investments');
 const { paymentRouter } = require('./payments');
@@ -12,6 +13,7 @@ const { usersRouter } = require('./users');
 const router = express.Router();
 
 router.use('/health', healthRouter);
+router.use('/auth', authRouter);
 router.use('/projects', projectRouter);
 router.use('/investments', investmentRouter);
 router.use('/', paymentRouter);

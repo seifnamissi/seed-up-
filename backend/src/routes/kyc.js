@@ -1,5 +1,8 @@
 const express = require('express');
 const { z } = require('zod');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const { authMiddleware } = require('../middleware/auth');
 const { requireRoles } = require('../middleware/roles');
 const { validate } = require('../middleware/validate');
@@ -8,6 +11,40 @@ const kycService = require('../services/kycService');
 const { prisma } = require('../prisma/client');
 
 const router = express.Router();
+
+// Multer for KYC document uploads (images + PDF)
+const kycUploadDir = path.join(__dirname, '../../uploads/kyc');
+if (!fs.existsSync(kycUploadDir)) fs.mkdirSync(kycUploadDir, { recursive: true });
+
+const kycStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, kycUploadDir),
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, 'kyc-' + uniqueSuffix + path.extname(file.originalname));
+  },
+});
+
+const kycUpload = multer({
+  storage: kycStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    if (allowed.includes(file.mimetype)) cb(null, true);
+    else cb(new Error('Seuls les images (JPG, PNG, WEBP) et PDF sont acceptés'));
+  },
+});
+
+// Upload a single KYC document file → returns its URL
+router.post('/upload', authMiddleware, kycUpload.single('document'), asyncHandler(async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu' });
+  const url = `${process.env.BACKEND_URL || 'http://localhost:3000'}/uploads/kyc/${req.file.filename}`;
+  res.json({
+    url,
+    fileName: req.file.originalname,
+    mimeType: req.file.mimetype,
+    size: req.file.size,
+  });
+}));
 
 const submitKycSchema = z.object({
   body: z.object({

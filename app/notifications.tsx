@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, commonStyles } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { api } from '@/utils/api';
@@ -25,79 +26,25 @@ interface Notification {
   iconColor: string;
 }
 
-const mockNotifications: Notification[] = [
-  {
-    id: '1',
-    type: 'investment',
-    title: 'Investissement réussi',
-    message: 'Votre investissement de 500 TND dans "Ferme Solaire Sousse" a été confirmé.',
-    timestamp: '2026-01-21T10:30:00',
-    read: false,
-    icon: 'checkmark.circle.fill',
-    iconColor: colors.success,
-  },
-  {
-    id: '2',
-    type: 'project',
-    title: 'Nouveau projet disponible',
-    message: 'Un nouveau projet "Restaurant Bio Tunis" correspond à vos intérêts.',
-    timestamp: '2026-01-21T09:15:00',
-    read: false,
-    icon: 'lightbulb.fill',
-    iconColor: colors.primary,
-  },
-  {
-    id: '3',
-    type: 'payment',
-    title: 'Dividende reçu',
-    message: 'Vous avez reçu 125 TND de dividendes de "Startup Tech Sfax".',
-    timestamp: '2026-01-20T16:45:00',
-    read: false,
-    icon: 'banknote',
-    iconColor: colors.accent,
-  },
-  {
-    id: '4',
-    type: 'project',
-    title: 'Objectif atteint',
-    message: 'Le projet "Ferme Solaire Sousse" a atteint 100% de son objectif!',
-    timestamp: '2026-01-20T14:20:00',
-    read: true,
-    icon: 'chart.line.uptrend.xyaxis',
-    iconColor: colors.success,
-  },
-  {
-    id: '5',
-    type: 'system',
-    title: 'Mise à jour du profil',
-    message: 'Votre CIN a été vérifié avec succès.',
-    timestamp: '2026-01-19T11:00:00',
-    read: true,
-    icon: 'checkmark.seal.fill',
-    iconColor: colors.primary,
-  },
-  {
-    id: '6',
-    type: 'payment',
-    title: 'Rechargement confirmé',
-    message: 'Votre solde a été rechargé de 1000 TND.',
-    timestamp: '2026-01-19T09:30:00',
-    read: true,
-    icon: 'creditcard.fill',
-    iconColor: colors.accent,
-  },
-];
-
 export default function NotificationsScreen() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [loading, setLoading] = useState(true);
 
-  // Fetch notifications from API
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchNotifications();
+
+      const intervalId = setInterval(() => {
+        fetchNotifications();
+      }, 5000);
+
+      return () => {
+        clearInterval(intervalId);
+      };
+    }, [])
+  );
 
   const fetchNotifications = async () => {
     try {
@@ -135,22 +82,21 @@ export default function NotificationsScreen() {
             title: n.title || 'Notification',
             message: n.message || n.content || '',
             timestamp: n.createdAt || new Date().toISOString(),
-            read: n.read || false,
+            read: n.isRead ?? n.read ?? false,
             icon,
             iconColor,
           };
         });
         
         console.log('Transformed notifications:', transformedNotifications);
-        setNotifications(transformedNotifications.length > 0 ? transformedNotifications : mockNotifications);
+        setNotifications(transformedNotifications);
       } else {
-        console.log('No notifications from API, using mock data');
-        setNotifications(mockNotifications);
+        console.log('No notifications from API');
+        setNotifications([]);
       }
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
-      console.log('Using mock notifications as fallback');
-      setNotifications(mockNotifications);
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -162,10 +108,16 @@ export default function NotificationsScreen() {
     filter === 'all' ? true : !n.read
   );
 
-  const markAsRead = (id: string) => {
+  const markAsRead = async (id: string) => {
     setNotifications(notifications.map((n) => 
       n.id === id ? { ...n, read: true } : n
     ));
+
+    try {
+      await api.post(`/notifications/${id}/read`, {});
+    } catch (error) {
+      console.error('Failed to mark notification as read:', error);
+    }
   };
 
   const markAllAsRead = () => {

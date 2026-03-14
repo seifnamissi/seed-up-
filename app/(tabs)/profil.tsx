@@ -35,12 +35,17 @@ export default function ProfileScreen() {
       console.log('User profile:', profileData);
 
       if (profileData) {
+        const safeAvatar =
+          typeof profileData.avatar === 'string' && profileData.avatar.trim().length > 0
+            ? profileData.avatar
+            : null;
+
         setProfile({
           id: profileData.id,
           name: profileData.name || 'User',
           email: profileData.email,
           phone: profileData.phone,
-          avatar: profileData.avatar || '',
+          avatar: safeAvatar,
           accountStatus: profileData.accountStatus,
           kycStatus: profileData.kycStatus,
           balance: parseFloat(profileData.balance) || 0,
@@ -58,6 +63,12 @@ export default function ProfileScreen() {
   };
 
   const menuItems = [
+    {
+      icon: 'star.fill',
+      label: 'Projet special',
+      route: '/projet-special',
+      color: colors.accent,
+    },
     {
       icon: 'plus.circle.fill',
       label: 'Soumettre un projet',
@@ -77,6 +88,10 @@ export default function ProfileScreen() {
       color: colors.textSecondary,
     },
   ];
+
+  const totalInvested = profile?.totalInvested || 0;
+  const totalGains = profile?.totalGains || 0;
+  const performancePercent = totalInvested > 0 ? (totalGains / totalInvested) * 100 : 0;
 
   const handleLogout = () => {
     Alert.alert(
@@ -175,7 +190,13 @@ export default function ProfileScreen() {
             colors={[colors.primary, colors.secondary]}
             style={styles.profileHeader}
           >
-            <Image source={{ uri: profile.avatar }} style={styles.avatar} />
+            {profile.avatar ? (
+              <Image source={{ uri: profile.avatar }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <IconSymbol name="person.fill" size={40} color={colors.card} />
+              </View>
+            )}
             <Text style={styles.name}>{profile.name}</Text>
             <Text style={styles.email}>{profile.email}</Text>
             <View style={styles.cinBadge}>
@@ -216,7 +237,7 @@ export default function ProfileScreen() {
               <View style={styles.performanceBadge}>
                 <IconSymbol name="arrow.up.right" size={16} color={colors.success} />
                 <Text style={[styles.performancePercent, { color: colors.success }]}>
-                  +{((profile.totalGains / profile.totalInvested) * 100).toFixed(1)}%
+                  +{performancePercent.toFixed(1)}%
                 </Text>
               </View>
             </View>
@@ -226,7 +247,7 @@ export default function ProfileScreen() {
                   styles.performanceFill,
                   {
                     width: `${Math.min(
-                      ((profile.totalGains / profile.totalInvested) * 100) * 2,
+                      performancePercent * 2,
                       100
                     )}%`,
                   },
@@ -311,6 +332,17 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: colors.card,
     marginBottom: 16,
+  },
+  avatarPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 4,
+    borderColor: colors.card,
+    marginBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
   name: {
     fontSize: 24,

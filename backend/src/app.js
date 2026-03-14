@@ -49,6 +49,8 @@ const upload = multer({
 });
 
 app.use((req, res, next) => {
+  // Skip global multer for endpoints with their own multer middleware
+  if (req.path === '/kyc/upload' || req.path === '/projects/upload-document') return next();
   // Apply multer only for multipart/form-data requests
   if (req.is('multipart/form-data')) {
     console.log('Processing multipart request for:', req.path);

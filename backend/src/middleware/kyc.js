@@ -1,4 +1,7 @@
-const requireKycApproved = async (req, res, next) => {
+const { prisma } = require('../prisma/client');
+const { asyncHandler } = require('../utils/asyncHandler');
+
+const requireKycApproved = asyncHandler(async (req, res, next) => {
   const userId = req.user?.id;
   if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -17,6 +20,6 @@ const requireKycApproved = async (req, res, next) => {
   }
 
   return next();
-};
+});
 
 module.exports = { requireKycApproved };

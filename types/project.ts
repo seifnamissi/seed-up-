@@ -17,6 +17,9 @@ export interface Project {
   minimumInvestment: number;
   riskLevel?: RiskLevel;
   isLiked?: boolean;
+  isSpecial?: boolean;
+  minRate?: number;
+  maxRate?: number;
 }
 
 export type RiskLevel = 'VERY_LOW' | 'LOW' | 'MODERATE' | 'HIGH' | 'VERY_HIGH';

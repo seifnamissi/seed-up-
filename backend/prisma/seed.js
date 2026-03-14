@@ -38,46 +38,209 @@ async function main() {
   userIds.add('investor-1');
   userIds.add('admin-1');
 
-  for (const uid of userIds) {
-    let role = 'investor';
-    if (uid.includes('porteur')) role = 'porteur';
-    if (uid.includes('admin')) role = 'admin';
-
-    await prisma.user.upsert({
-      where: { id: uid }, // Note: Schema uses UUID but we allow string IDs for legacy compat during seed
-      // For the schema constraint `email @unique`, we need fake emails
-      update: {},
-      create: {
-        id: uid,
-        email: `${uid}@example.com`,
-        role: role
+  // Create/get porteur and admin users for seeding projects
+  const porteur1 = await prisma.user.upsert({
+    where: { email: 'porteur@example.com' },
+    update: {},
+    create: {
+      email: 'porteur@example.com',
+      firstName: 'Ahmed',
+      lastName: 'Ben Salem',
+      roles: {
+        create: [{ role: 'PORTEUR' }]
       }
-    });
+    }
+  });
+
+  const porteur2 = await prisma.user.upsert({
+    where: { email: 'porteur2@example.com' },
+    update: {},
+    create: {
+      email: 'porteur2@example.com',
+      firstName: 'Fatima',
+      lastName: 'El Arbi',
+      roles: {
+        create: [{ role: 'PORTEUR' }]
+      }
+    }
+  });
+
+  const porteur3 = await prisma.user.upsert({
+    where: { email: 'porteur3@example.com' },
+    update: {},
+    create: {
+      email: 'porteur3@example.com',
+      firstName: 'Mohamed',
+      lastName: 'Khaled',
+      roles: {
+        create: [{ role: 'PORTEUR' }]
+      }
+    }
+  });
+
+  for (const uid of userIds) {
+    let roleType = 'INVESTOR';
+    if (uid.includes('porteur')) roleType = 'PORTEUR';
+    if (uid.includes('admin')) roleType = 'ADMIN_SUPER';
+
+    try {
+      await prisma.user.upsert({
+        where: { id: uid },
+        update: {},
+        create: {
+          id: uid,
+          email: `${uid}@example.com`,
+          roles: {
+            create: [{ role: roleType }]
+          }
+        }
+      });
+    } catch (e) {
+      // User might already exist, skip
+    }
   }
 
-  // 2. Migrate Projects
-  for (const p of data.projects) {
-    await prisma.project.upsert({
-      where: { id: p.id },
-      update: {},
-      create: {
-        id: p.id,
-        title: p.title,
-        shortDescription: p.shortDescription,
-        fullDescription: p.fullDescription,
-        ownerId: p.ownerId,
-        category: p.category,
-        amountRequested: Number(p.amountRequested),
-        amountRaised: Number(p.amountRaised),
-        interestRate: p.interestRate,
-        durationMonths: p.durationMonths,
-        status: p.status,
-        milestones: p.milestones || [],
-        images: p.images || [],
-        createdAt: p.createdAt ? new Date(p.createdAt) : new Date(),
-        updatedAt: p.updatedAt ? new Date(p.updatedAt) : new Date(),
+  // 2. Create Sample Projects (if they don't exist)
+  const sampleProjects = [
+    {
+      title: 'Ferme Solaire du Sahara',
+      description: 'Projet d\'installation de panneaux solaires pour alimenter 50 villages en électricité renouvelable. Cette ferme solaire aura une capacité de 5 MW et générera des emplois durables.',
+      category: 'Énergie',
+      fundingTarget: 500000,
+      minimumInvestment: 1000,
+      interestRate: 8.5,
+      durationMonths: 60,
+      riskLevel: 'LOW',
+      porteurId: porteur1.id,
+      status: 'ACTIVE',
+      location: 'Tozeur, Tunisie'
+    },
+    {
+      title: 'Plateforme E-Commerce Agricole',
+      description: 'Une plateforme numérique connectant les agriculteurs aux consommateurs directement. Réduction des intermédiaires et augmentation des revenus paysans.',
+      category: 'Technologie',
+      fundingTarget: 250000,
+      minimumInvestment: 500,
+      interestRate: 12.0,
+      durationMonths: 36,
+      riskLevel: 'MODERATE',
+      porteurId: porteur2.id,
+      status: 'ACTIVE',
+      location: 'Tunis, Tunisie'
+    },
+    {
+      title: 'Expansion d\'Usine de Textile',
+      description: 'Expansion de nos installations de production pour augmenter la capacité de 150%. Création de 200 nouveaux emplois et export vers le marché européen.',
+      category: 'Industrie',
+      fundingTarget: 750000,
+      minimumInvestment: 2000,
+      interestRate: 7.5,
+      durationMonths: 48,
+      riskLevel: 'LOW',
+      porteurId: porteur1.id,
+      status: 'ACTIVE',
+      location: 'Sfax, Tunisie'
+    },
+    {
+      title: 'Chaîne de Cliniques Privées',
+      description: 'Développement d\'une chaîne de 10 cliniques modernes dans les régions rurales. Services médicaux de qualité avec équipements dernier cri.',
+      category: 'Services',
+      fundingTarget: 1000000,
+      minimumInvestment: 5000,
+      interestRate: 10.0,
+      durationMonths: 60,
+      riskLevel: 'MODERATE',
+      porteurId: porteur2.id,
+      status: 'ACTIVE',
+      location: 'Sousse, Tunisie'
+    },
+    {
+      title: 'Ferme Laitière Biologique',
+      description: 'Exploitation laitière biologique certifiée. Production de lait et dérivés (yaourt, fromage) avec pratiques durables et respectueuses de l\'environnement.',
+      category: 'Agriculture',
+      fundingTarget: 350000,
+      minimumInvestment: 750,
+      interestRate: 9.0,
+      durationMonths: 48,
+      riskLevel: 'LOW',
+      porteurId: porteur3.id,
+      status: 'ACTIVE',
+      location: 'Bizerte, Tunisie'
+    },
+    {
+      title: 'Application Mobile de Logistique',
+      description: 'Plateforme mobile révolutionnaire pour optimiser la chaîne logistique. Réduction des coûts de 40% et amélioration du service.',
+      category: 'Technologie',
+      fundingTarget: 400000,
+      minimumInvestment: 1000,
+      interestRate: 15.0,
+      durationMonths: 36,
+      riskLevel: 'HIGH',
+      porteurId: porteur3.id,
+      status: 'ACTIVE',
+      location: 'Tunis, Tunisie'
+    }
+  ];
+
+  for (const p of sampleProjects) {
+    try {
+      // Check if project already exists
+      const existing = await prisma.project.findFirst({
+        where: {
+          title: p.title,
+          porteurId: p.porteurId
+        }
+      });
+
+      if (existing) {
+        console.log(`Project "${p.title}" already exists, skipping...`);
+        continue;
       }
+
+      await prisma.project.create({
+        data: {
+          ...p,
+          fundingTarget: p.fundingTarget.toString(),
+          minimumInvestment: p.minimumInvestment.toString(),
+          interestRate: p.interestRate.toString(),
+          amountCollected: '0',
+          minRate: p.interestRate.toString(),
+          maxRate: (p.interestRate + 2).toString()
+        }
+      });
+      console.log(`Created project: "${p.title}"`);
+    } catch (e) {
+      console.error(`Error creating project "${p.title}":`, e.message);
+    }
+  }
+
+  // Also migrate projects from data.json if they exist
+  for (const p of data.projects) {
+    // Skip if project title already exists
+    const exists = await prisma.project.findFirst({
+      where: { title: p.title }
     });
+    if (exists) continue;
+
+    try {
+      await prisma.project.create({
+        data: {
+          title: p.title,
+          description: p.fullDescription || p.shortDescription || 'Project',
+          porteurId: p.ownerId || porteur1.id,
+          category: p.category,
+          fundingTarget: Number(p.amountRequested) || 100000,
+          minimumInvestment: 1000,
+          interestRate: p.interestRate || 8,
+          durationMonths: p.durationMonths || 36,
+          status: p.status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT',
+          riskLevel: 'MODERATE',
+          amountCollected: Number(p.amountRaised) || 0
+        }
+      });
+    } catch (e) {
+      // Silently skip duplicate projects
+    }
   }
 
   // 3. Migrate Investments

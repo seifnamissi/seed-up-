@@ -96,6 +96,19 @@
 			"isBackground": true,
 			"problemMatcher": [],
 			"group": "build"
+		},
+		{
+			"label": "Run web (Next.js)",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"dev",
+				"--prefix",
+				"web"
+			],
+			"isBackground": true,
+			"group": "build"
 		}
 	]
 }

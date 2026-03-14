@@ -65,7 +65,7 @@ class ApiService {
 
   // KYC Management
   getPendingKyc(page: number = 1, limit: number = 10) {
-    return this.client.get('/kyc', { params: { page, limit, status: 'PENDING' } });
+    return this.client.get('/admin/kyc', { params: { page, limit, status: 'PENDING' } });
   }
 
   getKycProfile(userId: string) {
@@ -85,6 +85,10 @@ class ApiService {
     return this.client.get('/projects', { params: { status, page, limit } });
   }
 
+  getSpecialProjects(status?: string, page: number = 1, limit: number = 10) {
+    return this.client.get('/projects/special', { params: { status, page, limit } });
+  }
+
   getProjectById(id: string) {
     return this.client.get(`/projects/${id}`);
   }
@@ -95,6 +99,12 @@ class ApiService {
 
   updateProjectStatus(id: string, status: string, force?: boolean) {
     return this.client.patch(`/projects/${id}/status`, { status, force });
+  }
+
+  updateProjectImage(id: string, imageFile: File) {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    return this.client.patch(`/projects/${id}/image`, formData);
   }
 
   rejectProject(id: string, rejectionReason: string) {
@@ -113,12 +123,27 @@ class ApiService {
     return this.client.post('/projects/admin/create', data);
   }
 
+  createSpecialProject(data: any) {
+    if (data instanceof FormData) {
+      return this.client.post('/projects/admin/special/create', data);
+    }
+    return this.client.post('/projects/admin/special/create', data);
+  }
+
   deleteProject(projectId: string) {
     return this.client.delete(`/projects/${projectId}`);
   }
 
   getArchivedProjects() {
     return this.client.get('/projects/archived/list');
+  }
+
+  getSpecialRateSummary(projectId: string) {
+    return this.client.get(`/projects/${projectId}/rates/summary`);
+  }
+
+  finalizeSpecialRate(projectId: string, finalRate: number) {
+    return this.client.post(`/projects/${projectId}/rates/finalize`, { finalRate });
   }
 
   // Investment Management

@@ -22,7 +22,7 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
 
   useEffect(() => {
     setIsLiked(Boolean(project.isLiked ?? isInitiallyLiked));
-  }, [project.isLiked, isInitiallyLiked]);
+  }, [project.isLiked, isInitiallyLiked, project.id]);
 
   const handleLikePress = async (e: any) => {
     e.stopPropagation();
@@ -112,12 +112,21 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
             <IconSymbol name="person.2.fill" size={16} color={colors.textSecondary} />
             <Text style={styles.footerText}>{project.investorCount} investisseurs</Text>
           </View>
-          <View style={styles.footerItem}>
-            <IconSymbol name="chart.line.uptrend.xyaxis" size={16} color={colors.success} />
-            <Text style={[styles.footerText, { color: colors.success }]}>
-              +{project.estimatedReturn}% retour
-            </Text>
-          </View>
+          {project.isSpecial ? (
+            <View style={styles.footerItem}>
+              <IconSymbol name="chart.bar.fill" size={16} color={colors.accent} />
+              <Text style={[styles.footerText, { color: colors.accent }]}> 
+                {project.minRate ?? 0}% - {project.maxRate ?? 0}% taux
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.footerItem}>
+              <IconSymbol name="chart.line.uptrend.xyaxis" size={16} color={colors.success} />
+              <Text style={[styles.footerText, { color: colors.success }]}> 
+                +{project.estimatedReturn}% retour
+              </Text>
+            </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>
