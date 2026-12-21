@@ -10,12 +10,24 @@ try {
 }
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const prisma = new PrismaClient();
 const DATA_FILE = path.join(__dirname, '../data.json');
 
+function toDateAfterDays(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function hashPassword(password) {
+  return crypto.createHash('sha256').update(password).digest('hex');
+}
+
 async function main() {
   console.log('Seeding database...');
+  const defaultPasswordHash = hashPassword('Seedup123!');
 
   let data = { users: [], projects: [], investments: [] };
   try {
@@ -41,11 +53,16 @@ async function main() {
   // Create/get porteur and admin users for seeding projects
   const porteur1 = await prisma.user.upsert({
     where: { email: 'porteur@example.com' },
-    update: {},
+    update: {
+      passwordHash: defaultPasswordHash,
+      accountStatus: 'ACTIVE',
+    },
     create: {
       email: 'porteur@example.com',
       firstName: 'Ahmed',
       lastName: 'Ben Salem',
+      passwordHash: defaultPasswordHash,
+      accountStatus: 'ACTIVE',
       roles: {
         create: [{ role: 'PORTEUR' }]
       }
@@ -54,11 +71,16 @@ async function main() {
 
   const porteur2 = await prisma.user.upsert({
     where: { email: 'porteur2@example.com' },
-    update: {},
+    update: {
+      passwordHash: defaultPasswordHash,
+      accountStatus: 'ACTIVE',
+    },
     create: {
       email: 'porteur2@example.com',
       firstName: 'Fatima',
       lastName: 'El Arbi',
+      passwordHash: defaultPasswordHash,
+      accountStatus: 'ACTIVE',
       roles: {
         create: [{ role: 'PORTEUR' }]
       }
@@ -67,16 +89,65 @@ async function main() {
 
   const porteur3 = await prisma.user.upsert({
     where: { email: 'porteur3@example.com' },
-    update: {},
+    update: {
+      passwordHash: defaultPasswordHash,
+      accountStatus: 'ACTIVE',
+    },
     create: {
       email: 'porteur3@example.com',
       firstName: 'Mohamed',
       lastName: 'Khaled',
+      passwordHash: defaultPasswordHash,
+      accountStatus: 'ACTIVE',
       roles: {
         create: [{ role: 'PORTEUR' }]
       }
     }
   });
+
+  const investorProfiles = [
+    { email: 'investor1@example.com', firstName: 'Youssef', lastName: 'Mansouri' },
+    { email: 'investor2@example.com', firstName: 'Nour', lastName: 'Hammami' },
+    { email: 'investor3@example.com', firstName: 'Rim', lastName: 'Trabelsi' },
+  ];
+
+  const investors = [];
+  for (const investor of investorProfiles) {
+    const user = await prisma.user.upsert({
+      where: { email: investor.email },
+      update: {
+        firstName: investor.firstName,
+        lastName: investor.lastName,
+        passwordHash: defaultPasswordHash,
+        accountStatus: 'ACTIVE',
+      },
+      create: {
+        email: investor.email,
+        firstName: investor.firstName,
+        lastName: investor.lastName,
+        passwordHash: defaultPasswordHash,
+        accountStatus: 'ACTIVE',
+        roles: {
+          create: [{ role: 'INVESTOR' }],
+        },
+      },
+    });
+    investors.push(user);
+
+    await prisma.userRole.upsert({
+      where: {
+        userId_role: {
+          userId: user.id,
+          role: 'INVESTOR',
+        },
+      },
+      update: {},
+      create: {
+        userId: user.id,
+        role: 'INVESTOR',
+      },
+    });
+  }
 
   for (const uid of userIds) {
     let roleType = 'INVESTOR';
@@ -86,10 +157,15 @@ async function main() {
     try {
       await prisma.user.upsert({
         where: { id: uid },
-        update: {},
+        update: {
+          passwordHash: defaultPasswordHash,
+          accountStatus: 'ACTIVE',
+        },
         create: {
           id: uid,
           email: `${uid}@example.com`,
+          passwordHash: defaultPasswordHash,
+          accountStatus: 'ACTIVE',
           roles: {
             create: [{ role: roleType }]
           }
@@ -113,7 +189,12 @@ async function main() {
       riskLevel: 'LOW',
       porteurId: porteur1.id,
       status: 'ACTIVE',
-      location: 'Tozeur, Tunisie'
+      location: 'Tozeur, Tunisie',
+      imageUrl: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=80',
+      startDate: toDateAfterDays(-45),
+      endDate: toDateAfterDays(120),
+      amountCollected: 186000,
+      isSpecial: false,
     },
     {
       title: 'Plateforme E-Commerce Agricole',
@@ -126,7 +207,12 @@ async function main() {
       riskLevel: 'MODERATE',
       porteurId: porteur2.id,
       status: 'ACTIVE',
-      location: 'Tunis, Tunisie'
+      location: 'Tunis, Tunisie',
+      imageUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
+      startDate: toDateAfterDays(-30),
+      endDate: toDateAfterDays(90),
+      amountCollected: 98000,
+      isSpecial: true,
     },
     {
       title: 'Expansion d\'Usine de Textile',
@@ -139,7 +225,12 @@ async function main() {
       riskLevel: 'LOW',
       porteurId: porteur1.id,
       status: 'ACTIVE',
-      location: 'Sfax, Tunisie'
+      location: 'Sfax, Tunisie',
+      imageUrl: 'https://images.unsplash.com/photo-1581091215367-59ab6dcef5f8?auto=format&fit=crop&w=1200&q=80',
+      startDate: toDateAfterDays(-55),
+      endDate: toDateAfterDays(75),
+      amountCollected: 321000,
+      isSpecial: false,
     },
     {
       title: 'Chaîne de Cliniques Privées',
@@ -152,7 +243,12 @@ async function main() {
       riskLevel: 'MODERATE',
       porteurId: porteur2.id,
       status: 'ACTIVE',
-      location: 'Sousse, Tunisie'
+      location: 'Sousse, Tunisie',
+      imageUrl: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=1200&q=80',
+      startDate: toDateAfterDays(-80),
+      endDate: toDateAfterDays(60),
+      amountCollected: 610000,
+      isSpecial: false,
     },
     {
       title: 'Ferme Laitière Biologique',
@@ -165,7 +261,12 @@ async function main() {
       riskLevel: 'LOW',
       porteurId: porteur3.id,
       status: 'ACTIVE',
-      location: 'Bizerte, Tunisie'
+      location: 'Bizerte, Tunisie',
+      imageUrl: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80',
+      startDate: toDateAfterDays(-20),
+      endDate: toDateAfterDays(150),
+      amountCollected: 72000,
+      isSpecial: false,
     },
     {
       title: 'Application Mobile de Logistique',
@@ -178,7 +279,12 @@ async function main() {
       riskLevel: 'HIGH',
       porteurId: porteur3.id,
       status: 'ACTIVE',
-      location: 'Tunis, Tunisie'
+      location: 'Tunis, Tunisie',
+      imageUrl: 'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=1200&q=80',
+      startDate: toDateAfterDays(-15),
+      endDate: toDateAfterDays(100),
+      amountCollected: 54000,
+      isSpecial: true,
     }
   ];
 
@@ -193,7 +299,28 @@ async function main() {
       });
 
       if (existing) {
-        console.log(`Project "${p.title}" already exists, skipping...`);
+        await prisma.project.update({
+          where: { id: existing.id },
+          data: {
+            description: p.description,
+            category: p.category,
+            fundingTarget: p.fundingTarget.toString(),
+            minimumInvestment: p.minimumInvestment.toString(),
+            interestRate: p.interestRate.toString(),
+            durationMonths: p.durationMonths,
+            riskLevel: p.riskLevel,
+            location: p.location,
+            imageUrl: p.imageUrl,
+            startDate: p.startDate,
+            endDate: p.endDate,
+            amountCollected: p.amountCollected.toString(),
+            minRate: p.interestRate.toString(),
+            maxRate: (p.interestRate + 2).toString(),
+            isSpecial: p.isSpecial,
+            status: p.status,
+          },
+        });
+        console.log(`Project "${p.title}" already exists, updated with rich data...`);
         continue;
       }
 
@@ -203,7 +330,7 @@ async function main() {
           fundingTarget: p.fundingTarget.toString(),
           minimumInvestment: p.minimumInvestment.toString(),
           interestRate: p.interestRate.toString(),
-          amountCollected: '0',
+          amountCollected: p.amountCollected.toString(),
           minRate: p.interestRate.toString(),
           maxRate: (p.interestRate + 2).toString()
         }
@@ -243,7 +370,153 @@ async function main() {
     }
   }
 
-  // 3. Migrate Investments
+  // 3. Create ProjectRewards (contreparties) for each project
+  const rewards = [
+    {
+      title: 'Supporter Classique',
+      description: 'Accès aux mises à jour du projet et certificat de participation',
+      minimumAmount: 1000,
+      stock: 100
+    },
+    {
+      title: 'Contributeur Premium',
+      description: 'Certificat encadré + invitation à l\'événement de lancement',
+      minimumAmount: 5000,
+      stock: 50
+    },
+    {
+      title: 'Partenaire Stratégique',
+      description: 'Inclusion dans le rapport annuel + réunion avec l\'équipe de direction',
+      minimumAmount: 25000,
+      stock: 10
+    },
+    {
+      title: 'Mentor Financier',
+      description: 'Accès complet aux données financières + conseil stratégique',
+      minimumAmount: 100000,
+      stock: 5
+    }
+  ];
+
+  // Get all created projects
+  const projects = await prisma.project.findMany({
+    where: {
+      status: 'ACTIVE'
+    }
+  });
+
+  // Add rewards to each project
+  for (const project of projects) {
+    for (let i = 0; i < rewards.length; i++) {
+      try {
+        const existingReward = await prisma.projectReward.findFirst({
+          where: {
+            projectId: project.id,
+            title: rewards[i].title,
+          },
+        });
+
+        if (!existingReward) {
+          await prisma.projectReward.create({
+            data: {
+              projectId: project.id,
+              title: rewards[i].title,
+              description: rewards[i].description,
+              minimumAmount: rewards[i].minimumAmount.toString(),
+              stock: rewards[i].stock,
+              claimedCount: 0
+            }
+          });
+        }
+      } catch (e) {
+        // Reward might already exist
+      }
+    }
+  }
+
+  // 4. Seed demo investments to populate contributors/progress
+  const activeProjects = await prisma.project.findMany({
+    where: { status: 'ACTIVE' },
+    include: {
+      rewards: { orderBy: { minimumAmount: 'asc' } },
+      investments: true,
+    },
+  });
+
+  for (const project of activeProjects) {
+    if (project.investments.length > 0) continue;
+
+    const investmentPlan = [
+      { investor: investors[0], amount: 12000 },
+      { investor: investors[1], amount: 7500 },
+      { investor: investors[2], amount: 4200 },
+    ];
+
+    for (const item of investmentPlan) {
+      const eligibleRewards = project.rewards.filter((r) => Number(r.minimumAmount) <= item.amount);
+      const selectedReward = eligibleRewards.length > 0 ? eligibleRewards[eligibleRewards.length - 1] : null;
+
+      await prisma.investment.create({
+        data: {
+          investorId: item.investor.id,
+          projectId: project.id,
+          rewardId: selectedReward?.id,
+          amount: item.amount.toString(),
+          status: 'ACTIVE',
+        },
+      });
+
+      if (selectedReward) {
+        await prisma.projectReward.update({
+          where: { id: selectedReward.id },
+          data: { claimedCount: { increment: 1 } },
+        });
+      }
+    }
+
+    const totalCollected = investmentPlan.reduce((sum, inv) => sum + inv.amount, 0);
+    await prisma.project.update({
+      where: { id: project.id },
+      data: { amountCollected: totalCollected.toString() },
+    });
+  }
+
+  // 5. Seed comments (with one reply thread) for each active project
+  const projectsWithComments = await prisma.project.findMany({
+    where: { status: 'ACTIVE' },
+    include: { comments: true },
+  });
+
+  for (const project of projectsWithComments) {
+    if (project.comments.length > 0) continue;
+
+    const rootComment = await prisma.projectComment.create({
+      data: {
+        projectId: project.id,
+        authorId: investors[0].id,
+        content: 'Projet tres prometteur. Pouvez-vous confirmer le calendrier de mise en service?',
+      },
+    });
+
+    await prisma.projectComment.create({
+      data: {
+        projectId: project.id,
+        authorId: investors[1].id,
+        content: 'Bonne initiative locale. Je viens de contribuer, bravo a l\'equipe!',
+      },
+    });
+
+    await prisma.projectComment.create({
+      data: {
+        projectId: project.id,
+        authorId: project.porteurId,
+        content: 'Merci pour votre confiance. La premiere etape operationnelle est prevue sous 6 semaines.',
+        parentCommentId: rootComment.id,
+      },
+    });
+  }
+
+  // 6. Migrate Investments from data.json
   for (const inv of data.investments) {
     await prisma.investment.upsert({
       where: { id: inv.id },
@@ -254,7 +527,6 @@ async function main() {
         investorId: inv.investorId,
         amount: Number(inv.amount),
         status: inv.status,
-        date: inv.date ? new Date(inv.date) : new Date(),
       }
     });
   }

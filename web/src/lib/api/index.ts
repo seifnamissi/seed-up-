@@ -9,10 +9,18 @@ import type {
   Notification,
   DashboardStats,
   ProjectFilters,
+  ProjectScore,
+  ScoringInput,
   LoginFormData,
   RegisterFormData,
   ProjectProgressUpdate,
   AdminProgressUpdate,
+  AccountDeletionRequest,
+  ProjectProgressMetrics,
+  ProjectComment,
+  ProjectContributor,
+  ProjectReward,
+  AdminProjectComment,
 } from '@/types';
 
 // Auth API
@@ -58,6 +66,12 @@ export const usersAPI = {
   suspendUser: (id: string) => api.post<User>(`/users/${id}/suspend`),
   
   activateUser: (id: string) => api.post<User>(`/users/${id}/activate`),
+
+  requestAccountDeletion: (reason?: string) =>
+    api.post<AccountDeletionRequest>('/users/me/deletion-request', { reason }),
+
+  getMyAccountDeletionRequest: () =>
+    api.get<AccountDeletionRequest | null>('/users/me/deletion-request'),
 };
 
 // Projects API
@@ -66,6 +80,27 @@ export const projectsAPI = {
     api.get<Project[]>('/projects', { params: filters }),
   
   getProjectById: (id: string) => api.get<Project>(`/projects/${id}`),
+
+  getProjectProgress: (id: string) =>
+    api.get<ProjectProgressMetrics>(`/projects/${id}/progress`),
+
+  getProjectComments: (id: string) =>
+    api.get<ProjectComment[]>(`/projects/${id}/comments`),
+
+  createProjectComment: (id: string, data: { content: string; parentCommentId?: string }) =>
+    api.post<ProjectComment>(`/projects/${id}/comments`, data),
+
+  updateProjectComment: (projectId: string, commentId: string, data: { content: string }) =>
+    api.put<ProjectComment>(`/projects/${projectId}/comments/${commentId}`, data),
+
+  deleteProjectComment: (projectId: string, commentId: string) =>
+    api.delete(`/projects/${projectId}/comments/${commentId}`),
+
+  getProjectContributors: (id: string) =>
+    api.get<ProjectContributor[]>(`/projects/${id}/contributors`),
+
+  getProjectRewards: (id: string) =>
+    api.get<ProjectReward[]>(`/projects/${id}/rewards`),
   
   createProject: (data: Partial<Project> | FormData) => {
     if (typeof FormData !== 'undefined' && data instanceof FormData) {
@@ -83,8 +118,14 @@ export const projectsAPI = {
   updateProject: (id: string, data: Partial<Project>) =>
     api.put<Project>(`/projects/${id}`, data),
   
-  submitProject: (id: string) =>
-    api.post<Project>(`/projects/${id}/submit`),
+  submitProject: (id: string, scoringInput: ScoringInput) =>
+    api.post<Project>(`/projects/${id}/submit`, scoringInput),
+
+  previewProjectScore: (id: string, scoringInput: ScoringInput) =>
+    api.post<ProjectScore>(`/projects/${id}/score/preview`, scoringInput),
+
+  getProjectScore: (id: string) =>
+    api.get<ProjectScore>(`/projects/${id}/score`),
   
   approveProject: (id: string) =>
     api.post<Project>(`/projects/${id}/approve`),
@@ -137,6 +178,9 @@ export const projectsAPI = {
 
   getSubmittedProgressUpdatesForAdmin: () =>
     api.get<AdminProgressUpdate[]>('/projects/admin/progress-updates/submitted'),
+
+  getProjectProgressUpdatesForAdmin: (projectId: string) =>
+    api.get<AdminProgressUpdate[]>(`/projects/admin/projects/${projectId}/progress-updates`),
 
   approveProgressUpdateByAdmin: (updateId: string) =>
     api.post<{ id: string; workflowStatus: string }>(`/projects/admin/progress-updates/${updateId}/approve`),
@@ -228,4 +272,19 @@ export const adminAPI = {
 
   getKycProfiles: (status?: string) =>
     api.get<KycProfile[]>(`/admin/kyc${status ? `?status=${status}` : ''}`),
+
+  getAccountDeletionRequests: (status?: 'PENDING' | 'APPROVED' | 'REJECTED') =>
+    api.get<AccountDeletionRequest[]>(`/admin/account-deletion-requests${status ? `?status=${status}` : ''}`),
+
+  approveAccountDeletionRequest: (id: string, comment?: string) =>
+    api.post<AccountDeletionRequest>(`/admin/account-deletion-requests/${id}/approve`, { comment }),
+
+  rejectAccountDeletionRequest: (id: string, comment?: string) =>
+    api.post<AccountDeletionRequest>(`/admin/account-deletion-requests/${id}/reject`, { comment }),
+
+  getProjectComments: (params?: { search?: string; projectId?: string }) =>
+    api.get<AdminProjectComment[]>('/admin/comments', { params }),
+
+  deleteProjectComment: (id: string) =>
+    api.delete<{ success: boolean }>(`/admin/comments/${id}`),
 };

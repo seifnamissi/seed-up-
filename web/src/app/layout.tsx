@@ -1,18 +1,27 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Manrope, Playfair_Display } from 'next/font/google';
 import { Providers } from './providers';
+import { cn } from '@/lib/utils';
 import '@/styles/globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+const manrope = Manrope({
+  subsets: ['latin'],
+  variable: '--font-sans',
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-display',
+});
 
 export const metadata: Metadata = {
-  title: 'SeedUp - Plateforme de Crowdfunding en Tunisie',
-  description: 'Investissez dans l\'avenir de la Tunisie. 60% de projets éco-responsables.',
+  title: 'SeedUp - Là où les projets prennent racine',
+  description: 'Connecter les investisseurs aux projets innovants pour financer l\'économie réelle.',
   keywords: 'crowdfunding, investissement, Tunisie, projets, eco-responsable',
   authors: [{ name: 'SeedUp' }],
   openGraph: {
-    title: 'SeedUp - Plateforme de Crowdfunding',
-    description: 'Investissez dans l\'avenir de la Tunisie',
+    title: 'SeedUp - Là où les projets prennent racine',
+    description: 'Connecter les investisseurs aux projets innovants pour financer l\'économie réelle.',
     type: 'website',
   },
 };
@@ -24,7 +33,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={cn(manrope.variable, playfair.variable, 'font-sans')}>
         <Providers>{children}</Providers>
       </body>
     </html>

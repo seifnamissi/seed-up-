@@ -93,21 +93,21 @@ export default function KycModal({ onClose }: Props) {
   const allUploaded = DOC_SLOTS.every((s) => uploadedDocs[s.type]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[95vh] sm:max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b">
-          <div>
-            <h2 className="text-xl font-bold">Vérification d'identité (KYC)</h2>
-            <p className="text-sm text-gray-500 mt-1">Uploadez vos documents pour valider votre compte</p>
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b flex-shrink-0">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg sm:text-xl font-bold truncate">Vérification d'identité (KYC)</h2>
+            <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1">Uploadez vos documents pour valider votre compte</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors flex-shrink-0 ml-2">
             <X size={20} />
           </button>
         </div>
 
-        {/* Document slots */}
-        <div className="p-6 space-y-4">
+        {/* Document slots - scrollable content */}
+        <div className="p-4 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
           {DOC_SLOTS.map((slot) => {
             const uploaded = uploadedDocs[slot.type];
             const isUploading = uploadingType === slot.type;
@@ -115,19 +115,19 @@ export default function KycModal({ onClose }: Props) {
             return (
               <div
                 key={slot.type}
-                className={`border-2 rounded-xl p-4 transition-colors ${
+                className={`border-2 rounded-lg sm:rounded-xl p-3 sm:p-4 transition-colors ${
                   uploaded
                     ? 'border-green-400 bg-green-50'
                     : 'border-dashed border-gray-300 hover:border-primary/50'
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2 sm:gap-3">
+                  <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
                     <div className={`mt-0.5 flex-shrink-0 ${uploaded ? 'text-green-500' : 'text-gray-400'}`}>
-                      {uploaded ? <CheckCircle size={22} /> : <FileText size={22} />}
+                      {uploaded ? <CheckCircle size={20} /> : <FileText size={20} />}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium text-sm">{slot.label}</p>
+                      <p className="font-medium text-xs sm:text-sm">{slot.label}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{slot.description}</p>
                       {uploaded && (
                         <p className="text-xs text-green-600 mt-1 truncate">✓ {uploaded.fileName}</p>
@@ -138,18 +138,19 @@ export default function KycModal({ onClose }: Props) {
                   <button
                     onClick={() => fileInputRefs.current[slot.type]?.click()}
                     disabled={isUploading}
-                    className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`flex-shrink-0 flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                       uploaded
                         ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                         : 'bg-primary text-white hover:bg-primary/90'
                     }`}
                   >
                     {isUploading ? (
-                      <Loader2 size={14} className="animate-spin" />
+                      <Loader2 size={12} className="animate-spin" />
                     ) : (
-                      <Upload size={14} />
+                      <Upload size={12} />
                     )}
-                    {isUploading ? 'Upload...' : uploaded ? 'Changer' : 'Choisir'}
+                    <span className="hidden sm:inline">{isUploading ? 'Upload...' : uploaded ? 'Changer' : 'Choisir'}</span>
+                    <span className="sm:hidden">{isUploading ? '...' : uploaded ? '✓' : '📁'}</span>
                   </button>
 
                   <input
@@ -165,28 +166,29 @@ export default function KycModal({ onClose }: Props) {
           })}
 
           {!allUploaded && (
-            <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
-              <AlertCircle size={16} className="flex-shrink-0" />
+            <div className="flex items-center gap-2 p-2 sm:p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs sm:text-sm text-amber-700">
+              <AlertCircle size={14} className="flex-shrink-0" />
               <span>Veuillez uploader les 3 documents avant de soumettre.</span>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex gap-3 p-6 border-t bg-gray-50 rounded-b-2xl">
+        <div className="flex gap-2 sm:gap-3 p-4 sm:p-6 border-t bg-gray-50 rounded-b-2xl flex-shrink-0">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors"
+            className="flex-1 py-2 sm:py-2.5 border border-gray-300 rounded-lg text-xs sm:text-sm font-medium hover:bg-gray-100 transition-colors"
           >
             Annuler
           </button>
           <button
             onClick={() => submitMutation.mutate()}
             disabled={!allUploaded || submitMutation.isPending}
-            className="flex-1 py-2.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+            className="flex-1 py-2 sm:py-2.5 bg-primary text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
           >
-            {submitMutation.isPending && <Loader2 size={16} className="animate-spin" />}
-            {submitMutation.isPending ? 'Soumission...' : 'Soumettre ma vérification'}
+            {submitMutation.isPending && <Loader2 size={14} className="animate-spin" />}
+            <span className="hidden sm:inline">{submitMutation.isPending ? 'Soumission...' : 'Soumettre ma vérification'}</span>
+            <span className="sm:hidden">{submitMutation.isPending ? 'Envoi...' : 'Soumettre'}</span>
           </button>
         </div>
       </div>

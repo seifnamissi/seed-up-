@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect, useContext, useMemo } from 'react';
 import { api } from '../utils/api';
 import { isSupabaseConfigured, supabase } from '../utils/supabase';
 import {
@@ -24,7 +24,7 @@ type AuthContextType = {
     signInWithEmail: (email: string, password: string) => Promise<void>;
     verifyTwoFactorCode: (code: string) => Promise<void>;
     cancelTwoFactorChallenge: () => void;
-    signUpWithEmail: (params: { email: string; password: string; role: 'INVESTOR' | 'PORTEUR' }) => Promise<void>;
+    signUpWithEmail: (params: { email: string; password: string; role: 'INVESTOR' | 'PORTEUR'; firstName?: string; lastName?: string }) => Promise<void>;
     signOut: () => Promise<void>;
 };
 
@@ -193,8 +193,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setPendingTwoFactorChallenge(null);
     };
 
-    const signUpWithEmail = async ({ email, password, role }: { email: string; password: string; role: 'INVESTOR' | 'PORTEUR' }) => {
-        const response = await api.post('/auth/register', { email, password, role });
+    const signUpWithEmail = async ({ email, password, role, firstName, lastName }: { email: string; password: string; role: 'INVESTOR' | 'PORTEUR'; firstName?: string; lastName?: string }) => {
+        const response = await api.post('/auth/register', { email, password, role, firstName, lastName });
 
         if (!response?.token || !response?.user) {
             throw new Error('Reponse de creation de compte invalide');
@@ -239,7 +239,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const normalizedRoles = (user?.roles || []).map((r) => String(r).toUpperCase());
     const roleFromMetadata = user?.user_metadata?.role || user?.app_metadata?.role;
 
-    const value = {
+    const value = useMemo(() => ({
         user,
         session,
         isLoading,
@@ -253,7 +253,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         cancelTwoFactorChallenge,
         signUpWithEmail,
         signOut,
-    };
+    }), [user, session, isLoading, pendingTwoFactorChallenge, normalizedRoles, roleFromMetadata]);
 
     if (isLoading) {
         return (

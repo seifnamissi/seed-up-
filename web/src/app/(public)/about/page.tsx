@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { CheckCircle2, Users, Target, TrendingUp, Shield, Heart } from 'lucide-react';
 
@@ -10,11 +9,10 @@ export default function AboutPage() {
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center">
             <h1 className="text-5xl md:text-6xl font-bold mb-6">
-              À propos de SeedUp
+              SeedUp - Là où les projets prennent racine
             </h1>
             <p className="text-xl md:text-2xl text-white/90 leading-relaxed">
-              La plateforme de crowdfunding qui connecte les porteurs de projets tunisiens 
-              avec des investisseurs passionnés par le développement local et durable.
+              Connecter les investisseurs aux projets innovants pour financer l'économie réelle.
             </p>
           </div>
         </div>
@@ -29,13 +27,12 @@ export default function AboutPage() {
               <div>
                 <h2 className="text-4xl font-bold mb-6 text-gray-900">Notre Mission</h2>
                 <p className="text-lg text-gray-700 mb-6 leading-relaxed">
-                  SeedUp a pour mission de démocratiser l'accès au financement pour les entrepreneurs 
-                  tunisiens tout en offrant aux investisseurs des opportunités d'investissement locales, 
-                  transparentes et à fort impact.
+                  Les investisseurs ont peu d'acces a des opportunites fiables et transparentes,
+                  tandis que les porteurs de projets peinent a trouver des financements rapides.
                 </p>
                 <p className="text-lg text-gray-700 leading-relaxed">
-                  Nous croyons fermement que chaque projet mérite sa chance et que chaque citoyen 
-                  peut devenir acteur du développement économique de son pays.
+                  SeedUp resout ce probleme en connectant directement les deux via une plateforme
+                  digitale de crowdlending, avec un parcours plus simple, plus clair et plus efficace.
                 </p>
               </div>
               <div className="bg-gradient-to-br from-eco/10 to-primary/10 rounded-2xl p-8">
@@ -47,7 +44,8 @@ export default function AboutPage() {
                     <div>
                       <h3 className="font-bold text-lg mb-2">Vision</h3>
                       <p className="text-gray-600">
-                        Devenir la référence du financement participatif en Tunisie et en Afrique du Nord.
+                        Construire une reference de financement participatif pour accelerer
+                        l'economie reelle, avec des opportunites accessibles et verifiables.
                       </p>
                     </div>
                   </div>
@@ -58,7 +56,8 @@ export default function AboutPage() {
                     <div>
                       <h3 className="font-bold text-lg mb-2">Valeurs</h3>
                       <p className="text-gray-600">
-                        Transparence, impact social, innovation et confiance mutuelle.
+                        Transparence, fiabilite, innovation, solidarite,
+                        impact social et impact environnemental.
                       </p>
                     </div>
                   </div>
@@ -69,7 +68,8 @@ export default function AboutPage() {
                     <div>
                       <h3 className="font-bold text-lg mb-2">Engagement</h3>
                       <p className="text-gray-600">
-                        Sécurité des fonds, conformité réglementaire et accompagnement des projets.
+                        Simplifier l'investissement, securiser les projets et fluidifier
+                        la rencontre entre investisseurs et porteurs de projets.
                       </p>
                     </div>
                   </div>
@@ -80,29 +80,29 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Stats Section */}
+      {/* Audience Section */}
       <section className="py-16 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto">
             <h2 className="text-3xl font-bold text-center mb-12 text-gray-900">
-              SeedUp en chiffres
+              A qui s'adresse SeedUp ?
             </h2>
             <div className="grid md:grid-cols-4 gap-8">
               <div className="text-center">
-                <div className="text-4xl font-bold text-primary mb-2">500+</div>
-                <div className="text-gray-600">Projets financés</div>
+                <div className="text-4xl font-bold text-primary mb-2">1</div>
+                <div className="text-gray-600">Porteurs de projet</div>
               </div>
               <div className="text-center">
-                <div className="text-4xl font-bold text-eco mb-2">15M TND</div>
-                <div className="text-gray-600">Montant collecté</div>
+                <div className="text-4xl font-bold text-eco mb-2">2</div>
+                <div className="text-gray-600">Investisseurs</div>
               </div>
               <div className="text-center">
-                <div className="text-4xl font-bold text-secondary mb-2">10K+</div>
-                <div className="text-gray-600">Investisseurs actifs</div>
+                <div className="text-4xl font-bold text-secondary mb-2">3</div>
+                <div className="text-gray-600">PME et Startups</div>
               </div>
               <div className="text-center">
-                <div className="text-4xl font-bold text-primary-dark mb-2">92%</div>
-                <div className="text-gray-600">Taux de succès</div>
+                <div className="text-4xl font-bold text-primary-dark mb-2">4</div>
+                <div className="text-gray-600">Institutions et partenaires</div>
               </div>
             </div>
           </div>
@@ -129,15 +129,15 @@ export default function AboutPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-eco mt-0.5 flex-shrink-0" />
-                    <span>Validation par notre équipe d'experts</span>
+                    <span>Presentation structuree du projet et de ses besoins</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-eco mt-0.5 flex-shrink-0" />
-                    <span>Mise en ligne et lancement de la campagne</span>
+                    <span>Publication et mise en relation avec des investisseurs</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-eco mt-0.5 flex-shrink-0" />
-                    <span>Réception des fonds et démarrage du projet</span>
+                    <span>Suivi transparent du financement et de l'avancement</span>
                   </li>
                 </ul>
               </div>
@@ -150,19 +150,19 @@ export default function AboutPage() {
                 <ul className="text-left space-y-3 text-gray-700">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                    <span>Créez votre compte et validez votre identité (KYC)</span>
+                    <span>Creation de compte et acces a des opportunites lisibles</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                    <span>Explorez les projets et analysez les opportunités</span>
+                    <span>Analyse des projets innovants et de leur potentiel</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                    <span>Investissez à partir de 100 TND</span>
+                    <span>Investissement simplifie avec suivi des informations utiles</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                    <span>Suivez vos investissements et recevez vos retours</span>
+                    <span>Vision claire des engagements et de la performance</span>
                   </li>
                 </ul>
               </div>
@@ -175,22 +175,40 @@ export default function AboutPage() {
                 <ul className="text-left space-y-3 text-gray-700">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                    <span>Vérification KYC obligatoire pour tous</span>
+                    <span>Approche basee sur la transparence et la confiance</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                    <span>Conformité aux régulations tunisiennes</span>
+                    <span>Evaluation des projets avec logique de score objective</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                    <span>Paiements sécurisés via Stripe et Sobflous</span>
+                    <span>Partage d'information clair entre toutes les parties</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                    <span>Transparence totale sur l'utilisation des fonds</span>
+                    <span>Priorite a la fiabilite et a l'impact durable</span>
                   </li>
                 </ul>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Platform Status */}
+      <section className="py-16 bg-gray-50">
+        <div className="container mx-auto px-4">
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-2xl p-8 md:p-10 shadow-sm border border-gray-100">
+              <h2 className="text-3xl font-bold mb-4 text-gray-900">Etat de la plateforme</h2>
+              <p className="text-lg text-gray-700 leading-relaxed mb-4">
+                La plateforme n'est pas encore ouverte au public.
+              </p>
+              <p className="text-gray-600 leading-relaxed">
+                Les chiffres cles (projets finances, montants, nombre d'investisseurs) seront publies
+                des l'ouverture officielle pour garantir une communication exacte.
+              </p>
             </div>
           </div>
         </div>
@@ -204,43 +222,57 @@ export default function AboutPage() {
               Notre Équipe
             </h2>
             <p className="text-lg text-center text-gray-600 mb-12 max-w-3xl mx-auto">
-              Une équipe passionnée et expérimentée, dédiée à faciliter le financement 
-              de projets innovants et à créer des opportunités d'investissement accessibles à tous.
+              Une equipe engagee pour connecter les investisseurs et les porteurs de projets,
+              avec une execution rigoureuse et une vision long terme.
             </p>
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
               <div className="bg-white rounded-xl p-6 text-center shadow-sm hover:shadow-md transition-shadow">
                 <div className="w-24 h-24 bg-gradient-to-br from-primary to-primary-dark rounded-full mx-auto mb-4 flex items-center justify-center text-white text-2xl font-bold">
                   SN
                 </div>
                 <h3 className="text-xl font-bold mb-2">Seif Namissi</h3>
-                <p className="text-primary font-medium mb-3">CEO & Fondateur</p>
+                <p className="text-primary font-medium mb-3">CEO</p>
                 <p className="text-gray-600 text-sm">
-                  Expert en fintech avec 10 ans d'expérience dans l'innovation financière.
+                  Pilotage strategique, partenariats et execution business.
                 </p>
               </div>
 
               <div className="bg-white rounded-xl p-6 text-center shadow-sm hover:shadow-md transition-shadow">
                 <div className="w-24 h-24 bg-gradient-to-br from-eco to-eco/80 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-2xl font-bold">
-                  AB
+                  KN
                 </div>
-                <h3 className="text-xl font-bold mb-2">Amine Bouzid</h3>
-                <p className="text-eco font-medium mb-3">CTO</p>
+                <h3 className="text-xl font-bold mb-2">Karim Namissi</h3>
+                <p className="text-eco font-medium mb-3">COO</p>
                 <p className="text-gray-600 text-sm">
-                  Architecte logiciel passionné par les solutions blockchain et fintech.
+                  Organisation operationnelle et excellence d'execution.
                 </p>
               </div>
 
               <div className="bg-white rounded-xl p-6 text-center shadow-sm hover:shadow-md transition-shadow">
                 <div className="w-24 h-24 bg-gradient-to-br from-secondary to-secondary/80 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-2xl font-bold">
-                  LM
+                  SA
                 </div>
-                <h3 className="text-xl font-bold mb-2">Leila Mansouri</h3>
-                <p className="text-secondary font-medium mb-3">Directrice Conformité</p>
+                <h3 className="text-xl font-bold mb-2">Shahrazed Aladhamy</h3>
+                <p className="text-secondary font-medium mb-3">CMO</p>
                 <p className="text-gray-600 text-sm">
-                  Experte en réglementation financière et gestion des risques.
+                  Strategie marketing, marque et croissance de la communaute.
+                </p>
+              </div>
+
+              <div className="bg-white rounded-xl p-6 text-center shadow-sm hover:shadow-md transition-shadow">
+                <div className="w-24 h-24 bg-gradient-to-br from-primary-dark to-secondary rounded-full mx-auto mb-4 flex items-center justify-center text-white text-2xl font-bold">
+                  SG
+                </div>
+                <h3 className="text-xl font-bold mb-2">Sihem Grandi</h3>
+                <p className="text-primary-dark font-medium mb-3">Chief Risk Officer</p>
+                <p className="text-gray-600 text-sm">
+                  Supervision des risques, controle et robustesse des decisions.
                 </p>
               </div>
             </div>
+            <p className="text-sm text-center text-gray-500 mt-8">
+              Contacts bientot disponibles.
+            </p>
           </div>
         </div>
       </section>
@@ -253,7 +285,8 @@ export default function AboutPage() {
               Prêt à rejoindre la communauté SeedUp ?
             </h2>
             <p className="text-xl mb-8 text-white/90">
-              Que vous soyez porteur de projet ou investisseur, commencez votre aventure dès aujourd'hui.
+              Que vous soyez porteur de projet, investisseur, PME, startup ou partenaire institutionnel,
+              SeedUp est concu pour creer des connexions utiles et durables.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link

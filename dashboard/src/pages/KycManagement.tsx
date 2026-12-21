@@ -32,7 +32,7 @@ export const KycManagementPage = () => {
       setIsApproveConfirmOpen(false);
     },
     onError: (error: any) => {
-      alert(error?.response?.data?.error || error?.message || 'Failed to approve KYC');
+      alert(error?.response?.data?.error || error?.message || 'Echec de validation KYC');
     },
   });
 
@@ -46,7 +46,7 @@ export const KycManagementPage = () => {
       setIsRejectConfirmOpen(false);
     },
     onError: (error: any) => {
-      alert(error?.response?.data?.error || error?.message || 'Failed to reject KYC');
+      alert(error?.response?.data?.error || error?.message || 'Echec de rejet KYC');
     },
   });
 
@@ -56,7 +56,7 @@ export const KycManagementPage = () => {
 
   const handleReject = async () => {
     if (!rejectionReason.trim()) {
-      alert('Please provide a rejection reason');
+      alert('Veuillez saisir un motif de rejet');
       return;
     }
     rejectMutation.mutate(selectedKyc.userId);
@@ -64,7 +64,7 @@ export const KycManagementPage = () => {
 
   const columns = [
     {
-      header: 'User',
+      header: 'Utilisateur',
       accessor: (row: any) => `${row.user?.firstName} ${row.user?.lastName}`,
     },
     {
@@ -72,12 +72,12 @@ export const KycManagementPage = () => {
       accessor: (row: any) => row.user?.email,
     },
     {
-      header: 'Status',
+      header: 'Statut',
       cell: (value: string) => <Badge status={value}>{value}</Badge>,
       accessor: 'status',
     },
     {
-      header: 'Submitted',
+      header: 'Soumis le',
       accessor: (row: any) => formatDate(row.createdAt),
     },
     {
@@ -91,7 +91,7 @@ export const KycManagementPage = () => {
             setIsModalOpen(true);
           }}
         >
-          <Eye size={16} /> Review
+          <Eye size={16} /> Examiner
         </button>
       ),
     },
@@ -99,15 +99,15 @@ export const KycManagementPage = () => {
 
   return (
     <div className="page">
-      <h1 className="page-title">KYC Management</h1>
-      <p className="page-subtitle">Review and approve user KYC documents.</p>
+      <h1 className="page-title">Gestion KYC</h1>
+      <p className="page-subtitle">Examiner et approuver les dossiers KYC des utilisateurs.</p>
 
       <Card>
         {isError && (
           <div className="alert-banner alert-banner--error">
             {(error as any)?.response?.status === 404
-              ? 'Backend Missing: GET /admin/kyc (pending list)'
-              : getErrorMessage(error as any, 'Failed to load KYC requests')}
+              ? 'Back-end manquant: GET /admin/kyc (liste en attente)'
+              : getErrorMessage(error as any, 'Echec du chargement des demandes KYC')}
           </div>
         )}
         <DataTable
@@ -120,7 +120,7 @@ export const KycManagementPage = () => {
 
       <Modal
         isOpen={isModalOpen}
-        title="Review KYC Application"
+        title="Examiner la demande KYC"
         onClose={() => {
           setIsModalOpen(false);
           setSelectedKyc(null);
@@ -131,15 +131,15 @@ export const KycManagementPage = () => {
         {selectedKyc && (
           <div className="kyc-modal">
             <div className="modal-section">
-              <h3>User Information</h3>
-              <p><strong>Name:</strong> {selectedKyc.user?.firstName} {selectedKyc.user?.lastName}</p>
+              <h3>Informations utilisateur</h3>
+              <p><strong>Nom:</strong> {selectedKyc.user?.firstName} {selectedKyc.user?.lastName}</p>
               <p><strong>Email:</strong> {selectedKyc.user?.email}</p>
-              <p><strong>Phone:</strong> {selectedKyc.user?.phone || 'N/A'}</p>
-              <p><strong>Submitted:</strong> {formatDate(selectedKyc.createdAt)}</p>
+              <p><strong>Telephone:</strong> {selectedKyc.user?.phone || 'N/A'}</p>
+              <p><strong>Soumis le:</strong> {formatDate(selectedKyc.createdAt)}</p>
             </div>
 
             <div className="modal-section">
-              <h3>KYC Documents</h3>
+              <h3>Documents KYC</h3>
               {selectedKyc.documents?.length ? (
                 <div>
                   {selectedKyc.documents.map((doc: any) => (
@@ -151,18 +151,18 @@ export const KycManagementPage = () => {
                   ))}
                 </div>
               ) : (
-                <p>No documents available.</p>
+                <p>Aucun document disponible.</p>
               )}
             </div>
 
             <div className="modal-section">
               <h3>Decision</h3>
               <div style={{ marginBottom: '15px' }}>
-                <label>Rejection Reason (if applicable)</label>
+                <label>Motif du rejet (si applicable)</label>
                 <textarea
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="Enter reason for rejection..."
+                  placeholder="Saisissez le motif de rejet..."
                   rows={3}
                   className="filter-input"
                   style={{ width: '100%', minWidth: 'unset' }}
@@ -175,20 +175,20 @@ export const KycManagementPage = () => {
                   onClick={() => setIsApproveConfirmOpen(true)}
                   loading={approveMutation.isPending}
                 >
-                  Approve KYC
+                  Approuver KYC
                 </Button>
                 <Button
                   variant="danger"
                   onClick={() => {
                     if (!rejectionReason.trim()) {
-                      alert('Please provide a rejection reason');
+                      alert('Veuillez saisir un motif de rejet');
                       return;
                     }
                     setIsRejectConfirmOpen(true);
                   }}
                   loading={rejectMutation.isPending}
                 >
-                  Reject KYC
+                  Rejeter KYC
                 </Button>
               </div>
             </div>
@@ -198,9 +198,9 @@ export const KycManagementPage = () => {
 
       <ConfirmDialog
         isOpen={isApproveConfirmOpen}
-        title="Approve KYC"
-        description="This will approve the user's KYC status."
-        confirmLabel="Approve"
+        title="Approuver KYC"
+        description="Cette action va approuver le statut KYC de l'utilisateur."
+        confirmLabel="Approuver"
         confirmVariant="success"
         onConfirm={() => {
           setIsApproveConfirmOpen(false);
@@ -212,9 +212,9 @@ export const KycManagementPage = () => {
 
       <ConfirmDialog
         isOpen={isRejectConfirmOpen}
-        title="Reject KYC"
-        description="This will reject the user's KYC and record the reason."
-        confirmLabel="Reject"
+        title="Rejeter KYC"
+        description="Cette action va rejeter le KYC et enregistrer le motif."
+        confirmLabel="Rejeter"
         confirmVariant="danger"
         onConfirm={() => {
           setIsRejectConfirmOpen(false);

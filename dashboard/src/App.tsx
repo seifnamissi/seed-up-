@@ -15,6 +15,7 @@ import { ReportsPage } from '@pages/Reports';
 import { UsersManagementPage } from '@pages/Users';
 import { AuditLogsPage } from '@pages/AuditLogs';
 import { NotificationsManagementPage } from '@pages/NotificationsManagement';
+import { CommentsModerationPage } from '@pages/CommentsModeration';
 import '@styles/globals.css';
 import '@styles/components.css';
 
@@ -55,6 +56,7 @@ function App() {
             <Route path="/users" element={<UsersManagementPage />} />
             <Route path="/audit-logs" element={<AuditLogsPage />} />
             <Route path="/notifications" element={<NotificationsManagementPage />} />
+            <Route path="/project-comments" element={<CommentsModerationPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

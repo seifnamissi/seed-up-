@@ -6,28 +6,28 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 216 33% 97%;
+    --foreground: 220 35% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 220 35% 12%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221 83% 53%;
+    --primary: 218 78% 19%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 142 76% 36%;
+    --accent: 152 64% 42%;
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --success: 142 76% 36%;
     --success-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 214 28% 88%;
+    --input: 214 28% 88%;
     --ring: 221 83% 53%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 
   .dark {
@@ -37,13 +37,13 @@
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 142 76% 36%;
+    --accent: 38 51% 56%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
@@ -60,24 +60,28 @@
   * {
     @apply border-border;
   }
-  
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    background-image: radial-gradient(circle at 12% 20%, rgba(17, 50, 105, 0.06), transparent 36%), radial-gradient(circle at 90% 8%, rgba(0, 158, 116, 0.08), transparent 30%);
+    background-attachment: fixed;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-semibold tracking-tight;
+    font-family: var(--font-display), ui-serif, Georgia, serif;
   }
-  
+
   h1 {
     @apply text-4xl;
   }
-  
+
   h2 {
     @apply text-3xl;
   }
-  
+
   h3 {
     @apply text-2xl;
   }
@@ -88,41 +92,70 @@
   .container-custom {
     @apply container mx-auto px-4 sm:px-6 lg:px-8;
   }
-  
+
   .section-padding {
-    @apply py-16 md:py-24;
+    @apply py-20 md:py-32;
   }
-  
+
   .card-interactive {
-    @apply transition-all duration-200 hover:shadow-lg hover:-translate-y-1;
+    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
   }
-  
+
   .gradient-primary {
-    @apply bg-gradient-to-r from-primary to-blue-600;
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.85) 100%);
   }
-  
+
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.85) 100%);
+  }
+
   .gradient-eco {
-    @apply bg-gradient-to-r from-eco to-green-600;
+    @apply bg-gradient-to-r from-eco to-eco-dark;
   }
-  
+
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-600;
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
   }
-  
+
   .btn-primary {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-medium transition-colors;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-xl font-semibold transition-all duration-200 shadow-sm hover:shadow-md;
   }
-  
+
   .btn-secondary {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80 px-6 py-3 rounded-lg font-medium transition-colors;
+    @apply bg-transparent text-foreground border border-border hover:bg-muted px-6 py-3 rounded-xl font-medium transition-all duration-200;
   }
-  
+
   .input-field {
-    @apply w-full px-4 py-2 border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring;
+    @apply w-full px-4 py-3 bg-muted/40 border border-input rounded-xl text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-200;
+  }
+
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
+  }
+
+  .dashboard-shell {
+    @apply bg-slate-100;
+    background-image: radial-gradient(circle at 0% 0%, rgba(23, 72, 150, 0.08), transparent 30%), radial-gradient(circle at 100% 0%, rgba(22, 163, 74, 0.06), transparent 24%);
+  }
+
+  .dashboard-card {
+    @apply bg-white border border-slate-200 rounded-2xl shadow-sm;
+  }
+
+  .dashboard-card-soft {
+    @apply bg-white/90 border border-slate-200/80 rounded-2xl shadow-[0_12px_30px_-24px_rgba(15,23,42,0.45)];
+  }
+
+  .dashboard-kpi {
+    @apply dashboard-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md;
+  }
+
+  .brand-gradient {
+    background: linear-gradient(145deg, #0b2b63 0%, #134aa1 56%, #0f8f6a 100%);
   }
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -141,7 +174,6 @@
   background: hsl(var(--muted-foreground) / 0.5);
 }
 
-/* Loading animations */
 @keyframes shimmer {
   0% {
     background-position: -1000px 0;
@@ -160,4 +192,133 @@
     hsl(var(--muted)) 100%
   );
   background-size: 1000px 100%;
+}
+
+/* Glassmorphism & Animation Enhancements for Modern UI */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInFromBottom {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);
+  }
+}
+
+.animate-in {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.animate-in.fade-in {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.animate-in.slide-in-from-bottom-4 {
+  animation: slideInFromBottom 0.4s ease-out;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.hover\:glow:hover {
+  animation: glow 2s ease-in-out infinite;
+}
+
+/* Glassmorphism base styles */
+.glassmorphic {
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(8.5px);
+  -webkit-backdrop-filter: blur(8.5px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.glassmorphic-elevated {
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Text input focus states with glassmorphic theme */
+.input-glassmorphic {
+  @apply transition-all duration-300;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.input-glassmorphic:hover {
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.input-glassmorphic:focus {
+  border-color: rgb(16, 185, 129);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+  outline: none;
+}
+
+/* Button scale and hover effects */
+.btn-scale {
+  @apply transition-all duration-300;
+}
+
+.btn-scale:hover {
+  transform: scale(1.02);
+}
+
+.btn-scale:active {
+  transform: scale(0.98);
+}
+
+/* Responsive utilities for sidebar and main content */
+@media (max-width: 768px) {
+  .responsive-grid-auto {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 769px) {
+  .responsive-grid-auto {
+    grid-template-columns: auto 1fr;
+  }
+}
+
+/* Smooth transitions for theme changes (scoped to interactive elements) */
+a,
+button,
+input,
+textarea,
+select {
+  @apply transition-colors duration-200;
 }

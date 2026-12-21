@@ -13,7 +13,7 @@ export const DashboardPage = () => {
     queryFn: () => api.getDashboardStats(),
   });
 
-  if (isLoading) return <div>Loading dashboard...</div>;
+  if (isLoading) return <div>Chargement du tableau de bord...</div>;
 
   const summary = stats?.data || {};
   const usersByStatus = summary.usersByStatus || [];
@@ -34,12 +34,12 @@ export const DashboardPage = () => {
 
   return (
     <div className="page">
-      <h1 className="page-title">Dashboard</h1>
-      <p className="page-subtitle">Welcome back! Here's your platform overview.</p>
+      <h1 className="page-title">Tableau de bord</h1>
+      <p className="page-subtitle">Bienvenue. Voici une vue d'ensemble de la plateforme.</p>
 
       {isError && (
         <div className="alert-banner alert-banner--error">
-          {getErrorMessage(error as any, 'Failed to load dashboard summary')}
+          {getErrorMessage(error as any, 'Echec du chargement du resume du tableau de bord')}
         </div>
       )}
 
@@ -60,8 +60,8 @@ export const DashboardPage = () => {
       />
 
       <Card>
-        <h2 className="card-title">Trend Analytics</h2>
-        <p>Backend Missing: time-series analytics endpoint.</p>
+        <h2 className="card-title">Analyse des tendances</h2>
+        <p>Back-end manquant: endpoint d'analyse temporelle indisponible.</p>
       </Card>
     </div>
   );

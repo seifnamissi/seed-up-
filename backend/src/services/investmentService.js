@@ -4,6 +4,20 @@ const { Prisma } = require('@prisma/client');
 const MAX_PER_INVESTOR = new Prisma.Decimal(10000);
 const MAX_PER_PROJECT = new Prisma.Decimal(2000000);
 
+function serializeInvestment(inv) {
+  return {
+    ...inv,
+    amount: parseFloat(inv.amount.toString()),
+    expectedReturn: inv.expectedReturn ? parseFloat(inv.expectedReturn.toString()) : null,
+    reward: inv.reward
+      ? {
+          ...inv.reward,
+          minimumAmount: parseFloat(inv.reward.minimumAmount.toString()),
+        }
+      : null,
+  };
+}
+
 async function createInvestment({ investorId, projectId, amount, paymentIntentId }) {
   const amountDecimal = new Prisma.Decimal(amount);
 
@@ -41,18 +55,34 @@ async function createInvestment({ investorId, projectId, amount, paymentIntentId
     const projectSum = new Prisma.Decimal(projectTotal._sum.amount || 0);
 
     if (investorSum.add(amountDecimal).gt(MAX_PER_INVESTOR)) {
-      const err = new Error('Investor limit exceeded');
+      const err = new Error('Le montant maximum par investisseur est 10 000 TND pour un projet');
       err.statusCode = 400;
       throw err;
     }
 
     if (projectSum.add(amountDecimal).gt(MAX_PER_PROJECT)) {
-      const err = new Error('Project max funding exceeded');
+      const err = new Error('Le montant total finance du projet ne peut pas depasser 2 000 000 TND');
       err.statusCode = 400;
       throw err;
     }
 
-    return tx.investment.create({
+    const eligibleRewards = await tx.projectReward.findMany({
+      where: {
+        projectId,
+        minimumAmount: { lte: amountDecimal },
+      },
+      orderBy: { minimumAmount: 'desc' },
+    });
+
+    const selectedReward = eligibleRewards.find((reward) => reward.stock === null || reward.claimedCount < reward.stock);
+
+    if (selectedReward?.stock !== null && selectedReward.claimedCount >= selectedReward.stock) {
+      const err = new Error('Selected reward is out of stock');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const investment = await tx.investment.create({
       data: {
         investorId,
         projectId,
@@ -60,8 +90,19 @@ async function createInvestment({ investorId, projectId, amount, paymentIntentId
         expectedReturn: null,
         status: 'PENDING',
         paymentIntentId,
+        rewardId: selectedReward?.id || null,
       },
+      include: { reward: true },
     });
+
+    if (selectedReward) {
+      await tx.projectReward.update({
+        where: { id: selectedReward.id },
+        data: { claimedCount: { increment: 1 } },
+      });
+    }
+
+    return serializeInvestment(investment);
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
@@ -98,28 +139,20 @@ async function markInvestmentFailed(paymentIntentId) {
 async function listInvestments(user) {
   if (user?.roles?.some((r) => r.startsWith('ADMIN'))) {
     const investments = await prisma.investment.findMany({
-      include: { investor: true, project: true },
+      include: { investor: true, project: true, reward: true },
       orderBy: { createdAt: 'desc' },
     });
 
-    return investments.map((inv) => ({
-      ...inv,
-      amount: parseFloat(inv.amount.toString()),
-      expectedReturn: inv.expectedReturn ? parseFloat(inv.expectedReturn.toString()) : null,
-    }));
+    return investments.map(serializeInvestment);
   }
 
   const investments = await prisma.investment.findMany({
     where: { investorId: user.id },
-    include: { investor: true, project: true },
+    include: { investor: true, project: true, reward: true },
     orderBy: { createdAt: 'desc' },
   });
 
-  return investments.map((inv) => ({
-    ...inv,
-    amount: parseFloat(inv.amount.toString()),
-    expectedReturn: inv.expectedReturn ? parseFloat(inv.expectedReturn.toString()) : null,
-  }));
+  return investments.map(serializeInvestment);
 }
 
 async function confirmInvestmentByAdmin(investmentId, adminId) {

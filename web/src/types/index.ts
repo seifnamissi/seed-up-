@@ -6,7 +6,7 @@ export interface User {
   lastName?: string;
   name?: string;
   phone?: string;
-  accountStatus: 'ACTIVE' | 'SUSPENDED';
+  accountStatus: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
   roles: Role[];
   kycStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
   twoFactorEnabled?: boolean;
@@ -47,6 +47,8 @@ export interface Project {
   maxRate?: number;
   isLiked?: boolean;
   investorCount?: number;
+  progressMetrics?: ProjectProgressMetrics;
+  rewards?: ProjectReward[];
   rejectionReason?: string | null;
   fundingHistory?: Array<{
     date: string;
@@ -54,8 +56,119 @@ export interface Project {
     cumulativeAmount: number;
   }>;
   progressUpdates?: ProjectProgressUpdate[];
+  documents?: ProjectDocument[];
+  score?: ProjectScore;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ProjectProgressMetrics {
+  collected: number;
+  target: number;
+  percentageReached: number;
+  barFillPercentage: number;
+  contributorsCount: number;
+  daysRemaining: number | null;
+}
+
+export interface ProjectReward {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string;
+  minimumAmount: number;
+  stock: number | null;
+  claimedCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectContributor {
+  id: string;
+  amount: number;
+  createdAt: string;
+  investor: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    displayName: string;
+  };
+  reward: ProjectReward | null;
+}
+
+export interface ProjectComment {
+  id: string;
+  projectId: string;
+  parentCommentId?: string | null;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  author: {
+    id: string;
+    displayName: string;
+  };
+  replies: ProjectComment[];
+}
+
+export interface ProjectScore {
+  id?: string;
+  projectId: string;
+  score: number;
+  solvencyScore: number | null;
+  capacityScore: number | null;
+  entity_type?: 'PERSONNE_PHYSIQUE' | 'PERSONNE_MORALE';
+  ca_n_1?: number | null;
+  ca_dernier_trimestre?: number | null;
+  dettes_contractees?: number | null;
+  fonds_propres_totaux?: number | null;
+  marge_brute?: number | null;
+  marge_nette?: number | null;
+  compte_client?: number | null;
+  stocks?: number | null;
+  dettes_fournisseurs?: number | null;
+  immobilisations_nettes?: number | null;
+  resultat_net?: number | null;
+  nb_salaries?: number | null;
+  frais_personnel?: number | null;
+  total_bilan?: number | null;
+  tresorerie_nette?: number | null;
+  dettes_financieres?: number | null;
+  verdict: 'ELIMINATED' | 'RISKY' | 'ELIGIBLE';
+  logs?: Record<string, any>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ScoringInput {
+  entityType: 'PERSONNE_PHYSIQUE' | 'PERSONNE_MORALE';
+  ca_n_1: number;
+  ca_dernier_trimestre: number;
+  dettes_contractees: number;
+  fonds_propres_totaux: number;
+  marge_brute: number;
+  marge_nette: number;
+  compte_client: number;
+  stocks: number;
+  dettes_fournisseurs: number;
+  immobilisations_nettes: number;
+  resultat_net: number;
+  nb_salaries: number;
+  frais_personnel: number;
+  total_bilan: number;
+  tresorerie_nette: number;
+  dettes_financieres: number;
+}
+
+export interface ProjectDocument {
+  id: string;
+  projectId: string;
+  type: 'BUSINESS_PLAN' | 'FINANCIALS' | 'LICENSES' | 'GUARANTEES' | 'OTHER';
+  url: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedBy: string;
+  createdAt: string;
 }
 
 export interface ProjectProgressUpdate {
@@ -81,12 +194,39 @@ export interface AdminProgressUpdate {
   projectTitle: string;
   ownerId?: string | null;
   ownerEmail?: string | null;
-  workflowStatus: 'SUBMITTED';
+  workflowStatus: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
   executionStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'BLOCKED';
   progressPercent: number;
   actualStartDate?: string | null;
   estimatedEndDate?: string | null;
   internalComment?: string;
+  rejectionReason?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+}
+
+export interface AdminProjectComment {
+  id: string;
+  projectId: string;
+  project: {
+    id: string;
+    title: string;
+    status: ProjectStatus;
+  };
+  parentCommentId?: string | null;
+  parentComment?: {
+    id: string;
+    content: string;
+  } | null;
+  content: string;
+  repliesCount: number;
+  createdAt: string;
+  updatedAt: string;
+  author: {
+    id: string;
+    email: string;
+    displayName: string;
+  };
 }
 
 export type ProjectStatus = 
@@ -117,6 +257,7 @@ export interface Investment {
   updatedAt: string;
   project?: Project;
   investor?: User;
+  reward?: ProjectReward | null;
 }
 
 export type InvestmentStatus =
@@ -214,6 +355,27 @@ export interface DashboardStats {
   totalFundsCollected: number;
   usersByStatus: Array<{ accountStatus: string; _count: { _all: number } }>;
   projectsByStatus: Array<{ status: string; _count: { _all: number } }>;
+}
+
+export interface AccountDeletionRequest {
+  id: string;
+  userId: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reason?: string | null;
+  requestedAt: string;
+  processedAt?: string | null;
+  processedBy?: string | null;
+  adminComment?: string | null;
+  userSnapshot?: any;
+  user?: {
+    id: string;
+    email: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    phone?: string | null;
+    accountStatus: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+    createdAt: string;
+  };
 }
 
 // API Response Types

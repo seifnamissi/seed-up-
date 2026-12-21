@@ -34,7 +34,13 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await authAPI.register(formData);
+      await authAPI.register({
+        ...formData,
+        email: formData.email.trim().toLowerCase(),
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        role: formData.role === 'PORTEUR' ? 'PORTEUR' : 'INVESTOR',
+      });
       toast.success('Inscription réussie! Vérifiez votre email.');
       router.push('/login');
     } catch (error: any) {
@@ -45,13 +51,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 to-accent/5 px-4 py-12">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-xl">
+    <div className="min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.12),transparent_35%),radial-gradient(circle_at_bottom_right,hsl(var(--accent)/0.12),transparent_35%)] px-4 py-12">
+      <div className="max-w-md w-full space-y-8 bg-white/90 backdrop-blur-xl p-8 rounded-3xl border border-white shadow-2xl">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-gray-900">
+          <h2 className="text-3xl font-semibold text-foreground">
             Créer un compte
           </h2>
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-muted-foreground">
             Rejoignez SeedUp et commencez à investir
           </p>
         </div>
@@ -60,7 +66,7 @@ export default function RegisterPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="firstName" className="block text-sm font-medium text-foreground mb-1">
                   Prénom
                 </label>
                 <input
@@ -75,7 +81,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="lastName" className="block text-sm font-medium text-foreground mb-1">
                   Nom
                 </label>
                 <input
@@ -91,7 +97,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">
                 Email
               </label>
               <input
@@ -107,7 +113,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1">
                 Mot de passe
               </label>
               <input
@@ -123,7 +129,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground mb-1">
                 Confirmer le mot de passe
               </label>
               <input
@@ -139,34 +145,34 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Je suis
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, role: 'INVESTOR' })}
-                  className={`p-4 border-2 rounded-lg text-center transition-all ${
+                  className={`p-4 border-2 rounded-xl text-center transition-all ${
                     formData.role === 'INVESTOR'
                       ? 'border-primary bg-primary/5 text-primary'
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
                 >
                   <div className="font-medium">Investisseur</div>
-                  <div className="text-xs text-gray-500 mt-1">J'investis dans des projets</div>
+                  <div className="text-xs text-muted-foreground mt-1">J'investis dans des projets</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, role: 'PORTEUR' })}
-                  className={`p-4 border-2 rounded-lg text-center transition-all ${
+                  className={`p-4 border-2 rounded-xl text-center transition-all ${
                     formData.role === 'PORTEUR'
                       ? 'border-primary bg-primary/5 text-primary'
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
                 >
                   <div className="font-medium">Porteur de projet</div>
-                  <div className="text-xs text-gray-500 mt-1">Je propose un projet</div>
+                  <div className="text-xs text-muted-foreground mt-1">Je propose un projet</div>
                 </button>
               </div>
             </div>
@@ -180,7 +186,7 @@ export default function RegisterPage() {
               required
               className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded mt-1"
             />
-            <label htmlFor="terms" className="ml-2 block text-sm text-gray-900">
+            <label htmlFor="terms" className="ml-2 block text-sm text-foreground">
               J'accepte les{' '}
               <Link href="/terms" className="text-primary hover:text-primary/80">
                 conditions d'utilisation
@@ -201,7 +207,7 @@ export default function RegisterPage() {
           </button>
 
           <div className="text-center text-sm">
-            <span className="text-gray-600">Déjà un compte? </span>
+            <span className="text-muted-foreground">Déjà un compte? </span>
             <Link href="/login" className="font-medium text-primary hover:text-primary/80">
               Se connecter
             </Link>

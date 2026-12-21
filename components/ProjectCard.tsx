@@ -1,9 +1,9 @@
 
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Project } from '@/types/project';
-import { colors } from '@/styles/commonStyles';
+import { colors, radius, shadows, spacing } from '@/styles/commonStyles';
 import { IconSymbol } from './IconSymbol';
 import { api } from '@/utils/api';
 
@@ -12,8 +12,6 @@ interface ProjectCardProps {
   isInitiallyLiked?: boolean;
   onLikeToggle?: (projectId: string, isLiked: boolean) => void;
 }
-
-const { width } = Dimensions.get('window');
 
 export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }: ProjectCardProps) {
   const router = useRouter();
@@ -60,28 +58,27 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
       onPress={() => router.push(`/project/${project.id}`)}
       activeOpacity={0.8}
     >
-      <Image source={{ uri: project.imageUrl }} style={styles.image} />
-      
-      <TouchableOpacity style={styles.likeButton} onPress={handleLikePress}>
-        <IconSymbol
-          name={isLiked ? 'heart.fill' : 'heart'}
-          size={24}
-          color={isLiked ? colors.error : colors.card}
-        />
-      </TouchableOpacity>
-      
-      <View style={styles.badges}>
-        <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-          <Text style={styles.badgeText}>
-            {getCategoryIcon(project.category)} {project.category}
-          </Text>
-        </View>
-        <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-          <Text style={styles.badgeText}>📍 {project.location ? project.location.split(',')[0] : 'Location TBD'}</Text>
-        </View>
+      <View style={styles.mediaWrap}>
+        <Image source={{ uri: project.imageUrl }} style={styles.image} />
+        <TouchableOpacity style={styles.likeButton} onPress={handleLikePress}>
+          <IconSymbol
+            name={isLiked ? 'heart.fill' : 'heart'}
+            size={20}
+            color={isLiked ? colors.error : colors.card}
+          />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
+        <View style={styles.topRow}>
+          <View style={[styles.badge, styles.categoryBadge]}>
+            <Text style={styles.badgeText}>
+              {getCategoryIcon(project.category)} {project.category}
+            </Text>
+          </View>
+          <Text style={styles.roiText}>{project.estimatedReturn}% yield</Text>
+        </View>
+
         <Text style={styles.title} numberOfLines={2}>
           {project.title}
         </Text>
@@ -89,14 +86,16 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
           {project.description}
         </Text>
 
+        <Text style={styles.locationText}>📍 {project.location ? project.location.split(',')[0] : 'Tunisie'}</Text>
+
         <View style={styles.stats}>
           <View style={styles.statItem}>
-            <Text style={styles.statLabel}>Objectif</Text>
-            <Text style={styles.statValue}>{project.goalAmount.toLocaleString()} TND</Text>
+            <Text style={styles.statLabel}>Collecte</Text>
+            <Text style={styles.statValue}>{Math.round(progress)}%</Text>
           </View>
-          <View style={styles.statItem}>
-            <Text style={styles.statLabel}>Collecté</Text>
-            <Text style={styles.statValue}>{project.currentAmount.toLocaleString()} TND</Text>
+          <View style={styles.statItemRight}>
+            <Text style={styles.statLabel}>Montant</Text>
+            <Text style={styles.statValue}>{project.goalAmount.toLocaleString()} TND</Text>
           </View>
         </View>
 
@@ -104,7 +103,6 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
           <View style={styles.progressBar}>
             <View style={[styles.progressFill, { width: `${Math.min(progress, 100)}%` }]} />
           </View>
-          <Text style={styles.progressText}>{progress.toFixed(1)}%</Text>
         </View>
 
         <View style={styles.footer}>
@@ -123,7 +121,7 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
             <View style={styles.footerItem}>
               <IconSymbol name="chart.line.uptrend.xyaxis" size={16} color={colors.success} />
               <Text style={[styles.footerText, { color: colors.success }]}> 
-                +{project.estimatedReturn}% retour
+                {project.currentAmount.toLocaleString()} TND
               </Text>
             </View>
           )}
@@ -136,107 +134,118 @@ export default function ProjectCard({ project, isInitiallyLiked, onLikeToggle }:
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: radius.xl,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.soft,
+  },
+  mediaWrap: {
+    position: 'relative',
+    margin: spacing.sm,
+    borderRadius: radius.lg,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
   },
   image: {
     width: '100%',
-    height: 200,
+    height: 160,
     backgroundColor: colors.highlight,
   },
   likeButton: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    top: 10,
+    right: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 10,
+    zIndex: 2,
   },
-  badges: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
+  topRow: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
   },
   badge: {
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  categoryBadge: {
+    backgroundColor: colors.primary,
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.card,
   },
+  roiText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.accent,
+  },
   content: {
-    padding: 16,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 24,
+    fontWeight: '800',
     color: colors.text,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   description: {
     fontSize: 14,
     color: colors.textSecondary,
-    lineHeight: 20,
-    marginBottom: 16,
+    lineHeight: 19,
+    marginBottom: 8,
+  },
+  locationText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '600',
+    marginBottom: 12,
   },
   stats: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   statItem: {
     flex: 1,
   },
+  statItemRight: {
+    alignItems: 'flex-end',
+    flex: 1,
+  },
   statLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.textSecondary,
-    marginBottom: 4,
+    marginBottom: 2,
+    fontWeight: '600',
   },
   statValue: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
     color: colors.text,
   },
   progressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    gap: 12,
+    marginBottom: 12,
   },
   progressBar: {
-    flex: 1,
-    height: 8,
+    width: '100%',
+    height: 7,
     backgroundColor: colors.highlight,
-    borderRadius: 4,
+    borderRadius: 999,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: colors.primary,
-    borderRadius: 4,
-  },
-  progressText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.primary,
-    minWidth: 50,
-    textAlign: 'right',
+    backgroundColor: colors.accent,
+    borderRadius: 999,
   },
   footer: {
     flexDirection: 'row',
@@ -248,8 +257,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   footerText: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textSecondary,
-    fontWeight: '500',
+    fontWeight: '700',
   },
 });

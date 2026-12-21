@@ -98,8 +98,8 @@ export default function OwnerDashboard() {
     <div>
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Tableau de bord porteur</h1>
-        <p className="text-gray-600">
+        <h1 className="text-4xl font-semibold mb-2 text-slate-900">Tableau de bord architecte</h1>
+        <p className="text-slate-500">
           Gérez vos projets et suivez leur financement
         </p>
       </div>
@@ -107,39 +107,45 @@ export default function OwnerDashboard() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {stats.map((stat, index) => (
-          <div key={index} className="bg-white p-6 rounded-xl shadow-sm">
+          <div key={index} className="dashboard-kpi">
             <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${stat.color}`}>
               {stat.icon}
             </div>
             <div className="text-2xl font-bold mb-1">{stat.value}</div>
-            <div className="text-sm text-gray-600">{stat.label}</div>
+            <div className="text-sm text-slate-500">{stat.label}</div>
           </div>
         ))}
       </div>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <Link href="/owner/projects">
+          <div className="dashboard-card-soft p-6 hover:shadow-md transition-shadow cursor-pointer">
+            <h3 className="text-xl font-semibold mb-2">Mes projets</h3>
+            <p className="text-slate-600">Accedez a la gestion complete: statut, collecte et avancement</p>
+          </div>
+        </Link>
         <Link href="/owner/submit">
-          <div className="bg-gradient-primary text-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+          <div className="brand-gradient text-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer">
             <h3 className="text-xl font-semibold mb-2">Créer un nouveau projet</h3>
             <p className="opacity-90">Soumettez votre idée à la communauté</p>
           </div>
         </Link>
         <Link href="/owner/notifications">
-          <div className="bg-white border border-gray-200 p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+          <div className="dashboard-card-soft p-6 hover:shadow-md transition-shadow cursor-pointer">
             <h3 className="text-xl font-semibold mb-2">Mes notifications</h3>
-            <p className="text-gray-600">Consultez les changements de statut et validations admin</p>
+            <p className="text-slate-600">Consultez les changements de statut et validations admin</p>
           </div>
         </Link>
       </div>
 
       {/* Projects List */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="dashboard-card-soft p-6">
         <h2 className="text-xl font-semibold mb-4">Mes projets</h2>
         {projects && projects.length > 0 ? (
           <div className="space-y-4">
             {projects.map((project) => (
-              <Link key={project.id} href={`/owner/projects/${project.id}`} className="block py-3 border-b last:border-0 hover:bg-gray-50 rounded-lg px-2 transition">
+              <Link key={project.id} href={`/owner/projects/${project.id}`} className="block py-3 border-b border-slate-100 last:border-0 hover:bg-slate-50 rounded-lg px-2 transition">
                 <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium">{project.title}</div>
@@ -154,7 +160,7 @@ export default function OwnerDashboard() {
                   <div className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${getStatusBadge(project.status)}`}>
                     {getStatusLabel(project.status)}
                   </div>
-                  <ArrowRight size={18} className="text-gray-400" />
+                  <ArrowRight size={18} className="text-slate-400" />
                 </div>
                 </div>
               </Link>
@@ -167,7 +173,7 @@ export default function OwnerDashboard() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 mt-8">
+      <div className="dashboard-card-soft p-6 mt-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Dernieres notifications</h2>
           <Link href="/owner/notifications" className="text-sm text-primary hover:underline">
@@ -177,7 +183,7 @@ export default function OwnerDashboard() {
         {notifications.length > 0 ? (
           <div className="space-y-3">
             {notifications.slice(0, 5).map((notification) => (
-              <div key={notification.id} className="p-3 rounded-lg border border-gray-100 bg-gray-50">
+              <div key={notification.id} className="p-3 rounded-xl border border-slate-100 bg-slate-50/70">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-medium text-gray-900 truncate">{notification.title}</p>
                   {!notification.isRead && <span className="w-2 h-2 rounded-full bg-blue-500" />}

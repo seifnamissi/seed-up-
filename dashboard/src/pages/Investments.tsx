@@ -31,25 +31,25 @@ export const InvestmentsPage = () => {
       setIsConfirmOpen(false);
     },
     onError: (error: any) => {
-      alert(error?.response?.data?.error || error?.message || 'Failed to confirm investment');
+      alert(error?.response?.data?.error || error?.message || 'Echec de confirmation de l\'investissement');
     },
   });
 
   const columns = [
     {
-      header: 'Investor',
+      header: 'Investisseur',
       accessor: (row: any) => `${row.investor?.firstName} ${row.investor?.lastName}`,
     },
     {
-      header: 'Project',
+      header: 'Projet',
       accessor: (row: any) => row.project?.title,
     },
     {
-      header: 'Amount',
+      header: 'Montant',
       accessor: (row: any) => formatCurrency(row.amount),
     },
     {
-      header: 'Status',
+      header: 'Statut',
       cell: (value: string) => <Badge status={value}>{value}</Badge>,
       accessor: 'status',
     },
@@ -68,7 +68,7 @@ export const InvestmentsPage = () => {
             setIsModalOpen(true);
           }}
         >
-          <Eye size={16} /> View
+          <Eye size={16} /> Voir
         </button>
       ),
     },
@@ -76,13 +76,13 @@ export const InvestmentsPage = () => {
 
   return (
     <div className="page">
-      <h1 className="page-title">Investments</h1>
-      <p className="page-subtitle">Monitor all platform investments.</p>
+      <h1 className="page-title">Investissements</h1>
+      <p className="page-subtitle">Suivre l'ensemble des investissements de la plateforme.</p>
 
       <Card>
         {isError && (
           <div className="alert-banner alert-banner--error">
-            {getErrorMessage(error as any, 'Failed to load investments')}
+            {getErrorMessage(error as any, 'Echec du chargement des investissements')}
           </div>
         )}
         <div className="filter-group">
@@ -91,12 +91,12 @@ export const InvestmentsPage = () => {
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
           >
-            <option value="">All Statuses</option>
-            <option value="PENDING">Pending</option>
-            <option value="ACTIVE">Active</option>
-            <option value="REPAID">Repaid</option>
-            <option value="LATE">Late</option>
-            <option value="DEFAULTED">Defaulted</option>
+            <option value="">Tous les statuts</option>
+            <option value="PENDING">En attente</option>
+            <option value="ACTIVE">Actif</option>
+            <option value="REPAID">Rembourse</option>
+            <option value="LATE">En retard</option>
+            <option value="DEFAULTED">En defaut</option>
           </select>
         </div>
 
@@ -110,7 +110,7 @@ export const InvestmentsPage = () => {
 
       <Modal
         isOpen={isModalOpen}
-        title="Investment Details"
+        title="Details de l'investissement"
         onClose={() => {
           setIsModalOpen(false);
           setSelectedInvestment(null);
@@ -120,23 +120,23 @@ export const InvestmentsPage = () => {
         {selectedInvestment && (
           <div className="investment-modal">
             <div className="modal-section">
-              <h3>Investment Information</h3>
-              <p><strong>Investor:</strong> {selectedInvestment.investor?.firstName} {selectedInvestment.investor?.lastName}</p>
+              <h3>Informations d'investissement</h3>
+              <p><strong>Investisseur:</strong> {selectedInvestment.investor?.firstName} {selectedInvestment.investor?.lastName}</p>
               <p><strong>Email:</strong> {selectedInvestment.investor?.email}</p>
             </div>
 
             <div className="modal-section">
-              <h3>Project Details</h3>
-              <p><strong>Project:</strong> {selectedInvestment.project?.title}</p>
-              <p><strong>Category:</strong> {selectedInvestment.project?.category}</p>
+              <h3>Details du projet</h3>
+              <p><strong>Projet:</strong> {selectedInvestment.project?.title}</p>
+              <p><strong>Categorie:</strong> {selectedInvestment.project?.category}</p>
             </div>
 
             <div className="modal-section">
-              <h3>Investment Details</h3>
-              <p><strong>Amount:</strong> {formatCurrency(selectedInvestment.amount)}</p>
-              <p><strong>Status:</strong> <Badge status={selectedInvestment.status}>{selectedInvestment.status}</Badge></p>
+              <h3>Resume investissement</h3>
+              <p><strong>Montant:</strong> {formatCurrency(selectedInvestment.amount)}</p>
+              <p><strong>Statut:</strong> <Badge status={selectedInvestment.status}>{selectedInvestment.status}</Badge></p>
               <p><strong>Date:</strong> {formatDate(selectedInvestment.createdAt)}</p>
-              <p><strong>Payment Intent:</strong> <code style={{ fontSize: '12px', color: '#666' }}>{selectedInvestment.paymentIntentId}</code></p>
+              <p><strong>Intention de paiement:</strong> <code style={{ fontSize: '12px', color: '#666' }}>{selectedInvestment.paymentIntentId}</code></p>
             </div>
 
             {selectedInvestment.status === 'PENDING' && (
@@ -146,7 +146,7 @@ export const InvestmentsPage = () => {
                   onClick={() => setIsConfirmOpen(true)}
                   loading={confirmMutation.isPending}
                 >
-                  Confirm Investment
+                  Confirmer l'investissement
                 </Button>
               </div>
             )}
@@ -156,9 +156,9 @@ export const InvestmentsPage = () => {
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        title="Confirm Investment"
-        description="This will mark the investment as ACTIVE and update project funding totals."
-        confirmLabel="Confirm"
+        title="Confirmer l'investissement"
+        description="Cette action passera l'investissement en ACTIF et mettra a jour les totaux de financement du projet."
+        confirmLabel="Confirmer"
         confirmVariant="success"
         onConfirm={() => selectedInvestment && confirmMutation.mutate(selectedInvestment.id)}
         onCancel={() => setIsConfirmOpen(false)}

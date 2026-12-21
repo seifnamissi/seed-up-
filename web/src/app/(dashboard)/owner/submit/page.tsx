@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -17,6 +17,8 @@ import { z } from 'zod';
 import { projectsAPI } from '@/lib/api';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ProjectScore, ScoringInput } from '@/types';
+import FinancialForm from '@/components/forms/FinancialForm';
 
 // Validation Schemas
 const step1Schema = z.object({
@@ -30,6 +32,23 @@ const step2Schema = z.object({
   fundingTarget: z.coerce.number().min(10000, 'L\'objectif minimum est 10 000 TND').max(999999999999.99, 'Le montant est trop eleve'),
   interestRate: z.coerce.number().min(0, 'Le taux doit être supérieur ou égal à 0').max(100, 'Le taux doit être inférieur ou égal à 100'),
   durationMonths: z.coerce.number().min(1, 'La durée doit être au minimum 1 mois').max(120, 'La durée doit être au maximum 120 mois'),
+  entityType: z.enum(['PERSONNE_PHYSIQUE', 'PERSONNE_MORALE']).default('PERSONNE_MORALE'),
+  ca_n_1: z.coerce.number().positive('Le CA N-1 doit etre superieur a 0'),
+  ca_dernier_trimestre: z.coerce.number().nonnegative('Le CA du dernier trimestre doit etre positif ou nul'),
+  dettes_contractees: z.coerce.number().nonnegative('Les dettes contractees doivent etre positives ou nulles'),
+  fonds_propres_totaux: z.coerce.number().nonnegative('Les fonds propres doivent etre positifs ou nuls'),
+  marge_brute: z.coerce.number(),
+  marge_nette: z.coerce.number(),
+  compte_client: z.coerce.number().nonnegative(),
+  stocks: z.coerce.number().nonnegative(),
+  dettes_fournisseurs: z.coerce.number().nonnegative(),
+  immobilisations_nettes: z.coerce.number().nonnegative(),
+  resultat_net: z.coerce.number(),
+  nb_salaries: z.coerce.number().int().nonnegative(),
+  frais_personnel: z.coerce.number().nonnegative(),
+  total_bilan: z.coerce.number().nonnegative(),
+  tresorerie_nette: z.coerce.number().nonnegative(),
+  dettes_financieres: z.coerce.number().nonnegative(),
   isSpecial: z.boolean().default(false),
   minRate: z.preprocess(
     (value) => (value === '' || value === null || value === undefined ? undefined : value),
@@ -63,6 +82,7 @@ const step2Schema = z.object({
       });
     }
   }
+
 });
 
 const step3Schema = z.object({
@@ -114,18 +134,20 @@ export default function SubmitProjectPage() {
   });
   const [projectImageFile, setProjectImageFile] = useState<File | null>(null);
   const [projectImagePreview, setProjectImagePreview] = useState<string>('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [scorePreview, setScorePreview] = useState<ProjectScore | null>(null);
+  const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
+  const [hasAutoTriggeredAnalysis, setHasAutoTriggeredAnalysis] = useState(false);
 
-  const mutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await projectsAPI.createProject(data);
-      return response;
-    },
+  const submitMutation = useMutation({
+    mutationFn: async (payload: { projectId: string; scoringInput: ScoringInput }) =>
+      projectsAPI.submitProject(payload.projectId, payload.scoringInput),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-projects'] });
       queryClient.invalidateQueries({ queryKey: ['admin-projects'] });
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      setCurrentStep(4);
-      toast.success('Projet créé avec succès!');
+      toast.success('Projet soumis avec succes!');
       setTimeout(() => {
         router.push('/owner');
       }, 3000);
@@ -161,17 +183,61 @@ export default function SubmitProjectPage() {
         detailsMessage ||
         'Erreur lors de la creation';
       const message = rawMessage === 'KYC approval required'
-        ? 'Votre KYC doit etre approuve avant de creer un projet.'
+        ? 'Votre KYC doit etre approuve avant de soumettre un projet.'
         : rawMessage;
       toast.error(message);
     },
   });
 
-  const handleSubmit = async () => {
-    if (!projectImageFile) {
-      toast.error('Veuillez sélectionner une image du projet');
-      setCurrentStep(1);
+  useEffect(() => {
+    if (!isAnalyzing) return undefined;
+    const timer = setInterval(() => {
+      setAnalysisProgress((prev) => {
+        if (prev >= 92) return prev;
+        return prev + Math.max(1, Math.round((100 - prev) / 9));
+      });
+    }, 180);
+    return () => clearInterval(timer);
+  }, [isAnalyzing]);
+
+  useEffect(() => {
+    if (currentStep !== 4) {
+      setHasAutoTriggeredAnalysis(false);
       return;
+    }
+
+    if (hasAutoTriggeredAnalysis || isAnalyzing || scorePreview || submitMutation.isPending) {
+      return;
+    }
+
+    setHasAutoTriggeredAnalysis(true);
+    void handleAnalyze();
+  }, [currentStep, hasAutoTriggeredAnalysis, isAnalyzing, scorePreview, submitMutation.isPending]);
+
+  const buildScoringInput = (): ScoringInput => ({
+    entityType: (formData.step2.entityType || 'PERSONNE_MORALE') as 'PERSONNE_PHYSIQUE' | 'PERSONNE_MORALE',
+    ca_n_1: Number(formData.step2.ca_n_1 || 0),
+    ca_dernier_trimestre: Number(formData.step2.ca_dernier_trimestre || 0),
+    dettes_contractees: Number(formData.step2.dettes_contractees || 0),
+    fonds_propres_totaux: Number(formData.step2.fonds_propres_totaux || 0),
+    marge_brute: Number(formData.step2.marge_brute || 0),
+    marge_nette: Number(formData.step2.marge_nette || 0),
+    compte_client: Number(formData.step2.compte_client || 0),
+    stocks: Number(formData.step2.stocks || 0),
+    dettes_fournisseurs: Number(formData.step2.dettes_fournisseurs || 0),
+    immobilisations_nettes: Number(formData.step2.immobilisations_nettes || 0),
+    resultat_net: Number(formData.step2.resultat_net || 0),
+    nb_salaries: Number(formData.step2.nb_salaries || 0),
+    frais_personnel: Number(formData.step2.frais_personnel || 0),
+    total_bilan: Number(formData.step2.total_bilan || 0),
+    tresorerie_nette: Number(formData.step2.tresorerie_nette || 0),
+    dettes_financieres: Number(formData.step2.dettes_financieres || 0),
+  });
+
+  const createProjectIfNeeded = async (): Promise<string> => {
+    if (createdProjectId) return createdProjectId;
+    if (!projectImageFile) {
+      throw new Error('Veuillez sélectionner une image du projet');
     }
 
     const finalData = {
@@ -207,7 +273,57 @@ export default function SubmitProjectPage() {
       multipartData.append('documents', JSON.stringify(finalData.documents));
     }
 
-    mutation.mutate(multipartData);
+    const createdProject = await projectsAPI.createProject(multipartData);
+    setCreatedProjectId(createdProject.id);
+    return createdProject.id;
+  };
+
+  const handleAnalyze = async () => {
+    try {
+      setIsAnalyzing(true);
+      setAnalysisProgress(8);
+      setScorePreview(null);
+
+      const projectId = await createProjectIfNeeded();
+      const preview = await projectsAPI.previewProjectScore(projectId, buildScoringInput());
+      setAnalysisProgress(100);
+      setScorePreview(preview);
+
+      if (preview.verdict === 'ELIMINATED') {
+        const redFlags = Array.isArray(preview.logs?.redFlags) ? preview.logs?.redFlags.join(', ') : 'Regles de risque non satisfaites';
+        toast.error(`Dossier elimine: ${redFlags}`);
+      } else {
+        toast.success('Analyse terminee. Verifiez le score puis confirmez la soumission.');
+      }
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.error ||
+        error?.message ||
+        'Erreur lors de l\'analyse du dossier';
+      toast.error(message);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleFinalSubmit = async () => {
+    if (!createdProjectId) {
+      toast.error('Veuillez lancer l\'analyse avant de confirmer la soumission');
+      return;
+    }
+    if (!scorePreview) {
+      toast.error('Analyse de score manquante');
+      return;
+    }
+    if (scorePreview.verdict === 'ELIMINATED') {
+      toast.error('Impossible de soumettre un dossier elimine par le moteur de scoring');
+      return;
+    }
+
+    submitMutation.mutate({
+      projectId: createdProjectId,
+      scoringInput: buildScoringInput(),
+    });
   };
 
   return (
@@ -262,6 +378,8 @@ export default function SubmitProjectPage() {
               key="step1"
               onNext={(data) => {
                 setFormData((prev) => ({ ...prev, step1: data }));
+                setScorePreview(null);
+                setAnalysisProgress(0);
                 setCurrentStep(2);
               }}
               initialData={formData.step1}
@@ -278,6 +396,8 @@ export default function SubmitProjectPage() {
               key="step2"
               onNext={(data) => {
                 setFormData((prev) => ({ ...prev, step2: data }));
+                setScorePreview(null);
+                setAnalysisProgress(0);
                 setCurrentStep(3);
               }}
               onBack={() => setCurrentStep(1)}
@@ -290,6 +410,8 @@ export default function SubmitProjectPage() {
               key="step3"
               onNext={(data) => {
                 setFormData((prev) => ({ ...prev, step3: data }));
+                setScorePreview(null);
+                setAnalysisProgress(0);
                 setCurrentStep(4);
               }}
               onBack={() => setCurrentStep(2)}
@@ -301,9 +423,13 @@ export default function SubmitProjectPage() {
             <ReviewStep
               key="step4"
               formData={formData}
-              onSubmit={handleSubmit}
+              onRetryAnalysis={handleAnalyze}
+              onConfirm={handleFinalSubmit}
               onBack={() => setCurrentStep(3)}
-              isLoading={mutation.isPending}
+              isLoading={submitMutation.isPending}
+              isAnalyzing={isAnalyzing}
+              analysisProgress={analysisProgress}
+              scorePreview={scorePreview}
             />
           )}
         </AnimatePresence>
@@ -526,7 +652,10 @@ interface Step2Props {
 function Step2({ onNext, onBack, initialData }: Step2Props) {
   const { register, handleSubmit, watch, formState: { errors } } = useForm<Step2Data>({
     resolver: zodResolver(step2Schema),
-    defaultValues: initialData,
+    defaultValues: {
+      entityType: 'PERSONNE_MORALE',
+      ...initialData,
+    },
   });
 
   const isSpecial = watch('isSpecial');
@@ -583,6 +712,12 @@ function Step2({ onNext, onBack, initialData }: Step2Props) {
           )}
         </div>
       </div>
+
+      <FinancialForm<Step2Data>
+        register={register}
+        watch={watch}
+        errors={errors}
+      />
 
       {/* Special Project */}
       <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
@@ -908,12 +1043,25 @@ interface ReviewStepProps {
     step2: Partial<Step2Data>;
     step3: Partial<Step3Data>;
   };
-  onSubmit: () => void;
+  onRetryAnalysis: () => void;
+  onConfirm: () => void;
   onBack: () => void;
   isLoading: boolean;
+  isAnalyzing: boolean;
+  analysisProgress: number;
+  scorePreview: ProjectScore | null;
 }
 
-function ReviewStep({ formData, onSubmit, onBack, isLoading }: ReviewStepProps) {
+function ReviewStep({
+  formData,
+  onRetryAnalysis,
+  onConfirm,
+  onBack,
+  isLoading,
+  isAnalyzing,
+  analysisProgress,
+  scorePreview,
+}: ReviewStepProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -932,7 +1080,7 @@ function ReviewStep({ formData, onSubmit, onBack, isLoading }: ReviewStepProps) 
         </motion.div>
         <h2 className="text-3xl font-bold mb-2">Prêt à créer votre projet!</h2>
         <p className="text-gray-600">
-          Vérifiez les informations ci-dessous avant de confirmer.
+          Votre scoring se lance automatiquement. Vérifiez ensuite les informations avant de confirmer.
         </p>
       </div>
 
@@ -975,9 +1123,51 @@ function ReviewStep({ formData, onSubmit, onBack, isLoading }: ReviewStepProps) 
               <p className="text-xs text-gray-600">Durée</p>
               <p className="font-semibold">{formData.step2.durationMonths} mois</p>
             </div>
+            <div>
+              <p className="text-xs text-gray-600">CA N-1</p>
+              <p className="font-semibold">{formData.step2.ca_n_1?.toLocaleString('fr-FR')} TND</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-600">Resultat net</p>
+              <p className="font-semibold">{formData.step2.resultat_net?.toLocaleString('fr-FR')} TND</p>
+            </div>
           </div>
         </div>
       </div>
+
+      {(isAnalyzing || scorePreview) && (
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+          <p className="text-sm font-semibold text-slate-800 mb-2">Analyse financiere</p>
+          <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden mb-3">
+            <div
+              className="h-full bg-primary transition-all duration-200"
+              style={{ width: `${Math.max(0, Math.min(100, Math.round(analysisProgress)))}%` }}
+            />
+          </div>
+          {scorePreview && (
+            <div className="space-y-1 text-sm">
+              <p>Score global: <span className="font-bold">{scorePreview.score.toFixed(2)} / 100</span></p>
+              <p>Verdict: <span className="font-bold">{scorePreview.verdict}</span></p>
+              <p>Solvabilite: <span className="font-semibold">{scorePreview.solvencyScore ?? 'N/A'}</span></p>
+              <p>Capacite: <span className="font-semibold">{scorePreview.capacityScore ?? 'N/A'}</span></p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!isAnalyzing && !scorePreview && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <p className="text-sm text-red-800 mb-3">
+            L'analyse automatique n'a pas pu aboutir. Relancez l'analyse pour continuer.
+          </p>
+          <button
+            onClick={onRetryAnalysis}
+            className="px-4 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition"
+          >
+            Relancer l'analyse
+          </button>
+        </div>
+      )}
 
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
         <p className="text-sm text-amber-900 font-medium">
@@ -995,17 +1185,17 @@ function ReviewStep({ formData, onSubmit, onBack, isLoading }: ReviewStepProps) 
           Retour
         </button>
         <button
-          onClick={onSubmit}
-          disabled={isLoading}
-          className="flex-1 px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          onClick={onConfirm}
+          disabled={isLoading || !scorePreview || scorePreview.verdict === 'ELIMINATED'}
+          className="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {isLoading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              Création en cours...
+              Soumission finale...
             </>
           ) : (
-            'Créer le projet'
+            'Confirmer la soumission finale'
           )}
         </button>
       </div>

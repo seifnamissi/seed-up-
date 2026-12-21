@@ -8,6 +8,10 @@ const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
+const resolveJwtUserId = (decoded) => {
+  return decoded?.id || decoded?.userId || decoded?.user_id || decoded?.sub || null;
+};
+
 // Helper to generate a deterministic UUID from a string (for development)
 const generateUUID = (str) => {
   // Create a deterministic UUID v5-like format from the string
@@ -181,10 +185,14 @@ const authMiddleware = asyncHandler(async (req, res, next) => {
   // Try JWT first (for web app with local auth)
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    const jwtUserId = resolveJwtUserId(decoded);
+    if (!jwtUserId) {
+      return res.status(401).json({ error: 'Invalid token payload' });
+    }
     
     // Get user from database with roles
     const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
+      where: { id: String(jwtUserId) },
       include: { roles: true },
     });
 
@@ -194,6 +202,10 @@ const authMiddleware = asyncHandler(async (req, res, next) => {
 
     if (user.accountStatus === 'SUSPENDED') {
       return res.status(403).json({ error: 'Account suspended' });
+    }
+
+    if (user.accountStatus === 'DELETED') {
+      return res.status(403).json({ error: 'Account deleted' });
     }
 
     req.user = {
@@ -256,13 +268,18 @@ const optionalAuthMiddleware = asyncHandler(async (req, res, next) => {
   // Try JWT first
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    const jwtUserId = resolveJwtUserId(decoded);
+    if (!jwtUserId) {
+      req.user = null;
+      return next();
+    }
     
     const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
+      where: { id: String(jwtUserId) },
       include: { roles: true },
     });
 
-    if (user && user.accountStatus !== 'SUSPENDED') {
+    if (user && user.accountStatus !== 'SUSPENDED' && user.accountStatus !== 'DELETED') {
       req.user = {
         id: user.id,
         email: user.email,

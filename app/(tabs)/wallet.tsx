@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, commonStyles } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -43,9 +44,12 @@ export default function WalletScreen() {
     router.push(`/project/${projectId}`);
   };
 
-  useEffect(() => {
-    fetchWalletData();
-  }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchWalletData();
+      return undefined;
+    }, [])
+  );
 
   const fetchWalletData = async () => {
     try {
@@ -140,7 +144,7 @@ export default function WalletScreen() {
         >
           {/* Main Wallet Card */}
           <LinearGradient
-            colors={[colors.primary, '#4c669f']}
+            colors={[colors.primary, colors.navySoft]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.walletCard}
@@ -264,12 +268,12 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingBottom: 20,
+    paddingBottom: 14,
     paddingHorizontal: 16,
     backgroundColor: colors.background,
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 34,
     fontWeight: '800',
     color: colors.text,
   },
@@ -281,14 +285,14 @@ const styles = StyleSheet.create({
     paddingBottom: 120,
   },
   walletCard: {
-    borderRadius: 24,
+    borderRadius: 28,
     padding: 24,
-    marginBottom: 32,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
+    marginBottom: 24,
+    shadowColor: '#0C1248',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+    elevation: 10,
   },
   walletHeader: {
     flexDirection: 'row',
@@ -303,9 +307,9 @@ const styles = StyleSheet.create({
   },
   balanceValue: {
     color: '#fff',
-    fontSize: 36,
+    fontSize: 44,
     fontWeight: '800',
-    marginBottom: 20,
+    marginBottom: 18,
   },
   divider: {
     height: 1,
@@ -344,7 +348,7 @@ const styles = StyleSheet.create({
   actionButton: {
     flex: 1,
     backgroundColor: '#fff',
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -371,8 +375,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 34,
+    fontWeight: '800',
     color: colors.text,
   },
   seeAllText: {
@@ -386,12 +390,12 @@ const styles = StyleSheet.create({
   },
   investmentCard: {
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 16,
     width: 200,
     gap: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.05)',
+    borderColor: colors.border,
   },
   investmentIcon: {
     width: 40,
@@ -426,6 +430,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: 24,
     padding: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   transactionItem: {
     flexDirection: 'row',

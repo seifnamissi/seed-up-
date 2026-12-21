@@ -18,7 +18,6 @@ export const StatCard = ({ icon, label, value, change, trend, color = 'primary',
     <Card 
       className={`stat-card stat-card--${color} ${onClick ? 'stat-card--clickable' : ''}`}
       onClick={onClick}
-      style={onClick ? { cursor: 'pointer' } : {}}
     >
       <div className="stat-icon">{icon}</div>
       <div className="stat-content">
@@ -26,7 +25,7 @@ export const StatCard = ({ icon, label, value, change, trend, color = 'primary',
         <p className="stat-value">{value}</p>
         {change !== undefined && (
           <p className={`stat-change ${trend === 'up' ? 'trend-up' : 'trend-down'}`}>
-            {trend === 'up' ? '↑' : '↓'} {Math.abs(change)}% from last month
+            {trend === 'up' ? '↑' : '↓'} {Math.abs(change)}% vs mois precedent
           </p>
         )}
       </div>
@@ -55,49 +54,49 @@ export const DashboardStatsGrid = (props: DashboardStatsGridProps) => {
     <div className="stats-grid">
       <StatCard
         icon={<Users size={24} />}
-        label="Total Users"
+        label="Utilisateurs"
         value={props.totalUsers}
         color="blue"
         onClick={props.onUsersClick}
       />
       <StatCard
         icon={<FileText size={24} />}
-        label="Active Projects"
+        label="Projets actifs"
         value={props.activeProjects}
         color="green"
         onClick={props.onProjectsClick}
       />
       <StatCard
         icon={<ShieldCheck size={24} />}
-        label="Pending Approvals"
+        label="Approbations en attente"
         value={props.pendingApprovals}
         color="warning"
         onClick={props.onPendingApprovalsClick}
       />
       <StatCard
         icon={<AlertCircle size={24} />}
-        label="Pending KYC"
+        label="KYC en attente"
         value={props.pendingKyc}
         color="warning"
         onClick={props.onPendingKycClick}
       />
       <StatCard
         icon={<Wallet size={24} />}
-        label="Suspended Users"
+        label="Utilisateurs suspendus"
         value={props.suspendedUsers}
         color="danger"
         onClick={props.onSuspendedUsersClick}
       />
       <StatCard
         icon={<TrendingUp size={24} />}
-        label="Active Investments"
+        label="Investissements actifs"
         value={props.activeInvestments}
         color="info"
         onClick={props.onInvestmentsClick}
       />
       <StatCard
         icon={<BarChart3 size={24} />}
-        label="Funds Collected"
+        label="Fonds collectes"
         value={formatCurrency(props.totalFundsCollected)}
         color="blue"
       />

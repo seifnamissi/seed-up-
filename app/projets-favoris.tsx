@@ -152,7 +152,7 @@ export default function ProjetsFavorisScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.exploreButton}
-                onPress={() => router.push('/(tabs)/(home)')}
+                onPress={() => router.push('/(tabs)/home')}
               >
                 <IconSymbol name="safari" size={20} color={colors.card} />
                 <Text style={styles.exploreButtonText}>Explorer les projets</Text>

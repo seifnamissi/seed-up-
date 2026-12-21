@@ -9,6 +9,7 @@ const { requireKycApproved } = require('../middleware/kyc');
 const { validate } = require('../middleware/validate');
 const { asyncHandler } = require('../utils/asyncHandler');
 const projectService = require('../services/projectService');
+const scoringService = require('../services/ScoringService');
 
 const router = express.Router();
 
@@ -32,6 +33,8 @@ const projectDocumentUpload = multer({
 });
 
 const projectDocumentTypeSchema = z.enum(['BUSINESS_PLAN', 'FINANCIALS', 'LICENSES', 'GUARANTEES', 'OTHER']);
+const MAX_PROJECT_FUNDING_TARGET = 2_000_000;
+const MAX_INVESTOR_AMOUNT = 10_000;
 
 const createProjectDocumentPayloadSchema = z.object({
   type: projectDocumentTypeSchema,
@@ -48,8 +51,8 @@ const createProjectSchema = z.object({
     category: z.string().optional(),
     location: z.string().optional(),
     imageUrl: z.string().optional(),
-    fundingTarget: z.coerce.number().positive().max(999999999999.99),
-    minimumInvestment: z.coerce.number().positive().max(999999999999.99),
+    fundingTarget: z.coerce.number().positive().max(MAX_PROJECT_FUNDING_TARGET),
+    minimumInvestment: z.coerce.number().positive().max(MAX_INVESTOR_AMOUNT),
     interestRate: z.coerce.number().positive().max(999.99).optional(),
     durationMonths: z.coerce.number().int().positive().optional(),
     riskLevel: z.enum(['VERY_LOW', 'LOW', 'MODERATE', 'HIGH', 'VERY_HIGH']).default('MODERATE'),
@@ -87,12 +90,59 @@ const updateStatusSchema = z.object({
   }),
 });
 
+const updateProjectDetailsSchema = z.object({
+  body: z.object({
+    title: z.string().min(2).optional(),
+    description: z.string().min(3).optional(),
+    category: z.string().nullable().optional(),
+    location: z.string().nullable().optional(),
+    fundingTarget: z.coerce.number().positive().max(MAX_PROJECT_FUNDING_TARGET).optional(),
+    minimumInvestment: z.coerce.number().positive().max(MAX_INVESTOR_AMOUNT).optional(),
+    interestRate: z.coerce.number().positive().max(999.99).nullable().optional(),
+    durationMonths: z.coerce.number().int().positive().nullable().optional(),
+    riskLevel: z.enum(['VERY_LOW', 'LOW', 'MODERATE', 'HIGH', 'VERY_HIGH']).nullable().optional(),
+    isSpecial: z.boolean().optional(),
+    minRate: z.coerce.number().positive().max(999.99).nullable().optional(),
+    maxRate: z.coerce.number().positive().max(999.99).nullable().optional(),
+  }).superRefine((data, ctx) => {
+    if (
+      typeof data.fundingTarget === 'number' &&
+      typeof data.minimumInvestment === 'number' &&
+      data.minimumInvestment > data.fundingTarget
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['minimumInvestment'],
+        message: 'minimumInvestment cannot exceed fundingTarget',
+      });
+    }
+
+    if (
+      typeof data.minRate === 'number' &&
+      typeof data.maxRate === 'number' &&
+      data.minRate > data.maxRate
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['minRate'],
+        message: 'minRate cannot exceed maxRate',
+      });
+    }
+  }),
+});
+
 const projectProgressDraftSchema = z.object({
   body: z.object({
     executionStatus: z.enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'BLOCKED']),
     progressPercent: z.number().min(0).max(100),
-    actualStartDate: z.string().datetime().optional().nullable(),
-    estimatedEndDate: z.string().datetime().optional().nullable(),
+    actualStartDate: z.union([
+      z.string().datetime(),
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    ]).optional().nullable(),
+    estimatedEndDate: z.union([
+      z.string().datetime(),
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    ]).optional().nullable(),
     internalComment: z.string().max(4000).optional().default(''),
   }),
 });
@@ -100,6 +150,59 @@ const projectProgressDraftSchema = z.object({
 const rejectProgressSchema = z.object({
   body: z.object({
     reason: z.string().max(1000).optional(),
+  }),
+});
+
+const scoringInputSchema = z.object({
+  body: z.object({
+    entityType: z.enum(['PERSONNE_PHYSIQUE', 'PERSONNE_MORALE']).default('PERSONNE_MORALE'),
+    ca_n_1: z.coerce.number().nonnegative(),
+    ca_dernier_trimestre: z.coerce.number().nonnegative(),
+    dettes_contractees: z.coerce.number().nonnegative(),
+    fonds_propres_totaux: z.coerce.number().nonnegative(),
+    marge_brute: z.coerce.number(),
+    marge_nette: z.coerce.number(),
+    compte_client: z.coerce.number().nonnegative(),
+    stocks: z.coerce.number().nonnegative(),
+    dettes_fournisseurs: z.coerce.number().nonnegative(),
+    immobilisations_nettes: z.coerce.number().nonnegative(),
+    resultat_net: z.coerce.number(),
+    nb_salaries: z.coerce.number().int().nonnegative(),
+    frais_personnel: z.coerce.number().nonnegative(),
+    total_bilan: z.coerce.number().nonnegative(),
+    tresorerie_nette: z.coerce.number().nonnegative(),
+    dettes_financieres: z.coerce.number().nonnegative(),
+  }).superRefine((data, ctx) => {
+    if (data.ca_n_1 <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ca_n_1'],
+        message: 'ca_n_1 must be greater than 0',
+      });
+    }
+
+    const expectedBilan = Number(data.fonds_propres_totaux || 0) + Number(data.dettes_contractees || 0) + Number(data.dettes_financieres || 0);
+    const tolerance = Math.max(1, Number(data.total_bilan || 0) * 0.05);
+    if (Math.abs(Number(data.total_bilan || 0) - expectedBilan) > tolerance) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['total_bilan'],
+        message: 'total_bilan is inconsistent with fonds_propres_totaux + dettes',
+      });
+    }
+  }),
+});
+
+const createCommentSchema = z.object({
+  body: z.object({
+    content: z.string().min(2).max(2000),
+    parentCommentId: z.string().uuid().optional(),
+  }),
+});
+
+const updateCommentSchema = z.object({
+  body: z.object({
+    content: z.string().min(2).max(2000),
   }),
 });
 
@@ -131,7 +234,17 @@ router.post('/mine/:id/progress-updates/:updateId/submit', authMiddleware, requi
 }));
 
 // Admin workflow for owner progress updates
-router.get('/admin/progress-updates/submitted', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLIANCE'), asyncHandler(async (_req, res) => {
+router.get('/admin/projects/:projectId/progress-updates', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'), asyncHandler(async (req, res) => {
+  const updates = await projectService.listProjectProgressUpdatesForAdmin(req.params.projectId);
+  res.json(updates);
+}));
+
+router.post('/admin/projects/:projectId/progress-updates/publish', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'), validate(projectProgressDraftSchema), asyncHandler(async (req, res) => {
+  const published = await projectService.publishProgressUpdateByAdmin(req.user.id, req.params.projectId, req.validated.body);
+  res.status(201).json(published);
+}));
+
+router.get('/admin/progress-updates/submitted', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'), asyncHandler(async (_req, res) => {
   const updates = await projectService.listSubmittedProgressUpdatesForAdmin();
   res.json(updates);
 }));
@@ -201,6 +314,41 @@ router.get('/special', optionalAuthMiddleware, asyncHandler(async (req, res) => 
   res.json(projects);
 }));
 
+router.get('/:id/progress', optionalAuthMiddleware, asyncHandler(async (req, res) => {
+  const progress = await projectService.getProjectProgress(req.params.id);
+  res.json(progress);
+}));
+
+router.get('/:id/rewards', optionalAuthMiddleware, asyncHandler(async (req, res) => {
+  const rewards = await projectService.listProjectRewards(req.params.id);
+  res.json(rewards);
+}));
+
+router.get('/:id/contributors', optionalAuthMiddleware, asyncHandler(async (req, res) => {
+  const contributors = await projectService.listProjectContributors(req.params.id);
+  res.json(contributors);
+}));
+
+router.get('/:id/comments', optionalAuthMiddleware, asyncHandler(async (req, res) => {
+  const comments = await projectService.listProjectComments(req.params.id);
+  res.json(comments);
+}));
+
+router.post('/:id/comments', authMiddleware, validate(createCommentSchema), asyncHandler(async (req, res) => {
+  const comment = await projectService.createProjectComment(req.params.id, req.user.id, req.validated.body);
+  res.status(201).json(comment);
+}));
+
+router.put('/:id/comments/:commentId', authMiddleware, validate(updateCommentSchema), asyncHandler(async (req, res) => {
+  const comment = await projectService.updateProjectComment(req.params.commentId, req.user.id, req.validated.body);
+  res.json(comment);
+}));
+
+router.delete('/:id/comments/:commentId', authMiddleware, asyncHandler(async (req, res) => {
+  await projectService.deleteProjectComment(req.params.commentId, req.user.id, req.user.roles);
+  res.json({ success: true, message: 'Comment deleted' });
+}));
+
 // Like/favorite a project
 router.post('/:id/like', authMiddleware, asyncHandler(async (req, res) => {
   const { prisma } = require('../prisma/client');
@@ -251,6 +399,20 @@ router.get('/:id', optionalAuthMiddleware, asyncHandler(async (req, res) => {
   const project = await projectService.getProjectById(req.params.id, req.user);
   if (!project) return res.status(404).json({ error: 'Not found' });
   return res.json(project);
+}));
+
+router.get('/:id/score', authMiddleware, requireRoles('PORTEUR', 'INVESTOR', 'ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'), asyncHandler(async (req, res) => {
+  const score = await scoringService.getProjectScoreById(req.params.id, req.user);
+  if (!score) return res.status(404).json({ error: 'Score not found' });
+  return res.json(score);
+}));
+
+router.post('/:id/score/preview', authMiddleware, requireRoles('PORTEUR', 'INVESTOR', 'ADMIN_SUPER'), validate(scoringInputSchema), asyncHandler(async (req, res) => {
+  const project = await projectService.getProjectById(req.params.id, req.user);
+  if (!project) return res.status(404).json({ error: 'Not found' });
+
+  const result = await scoringService.runScoring(req.params.id, req.validated.body, { persist: false });
+  return res.json(result);
 }));
 
 // Submit a rate for a special project (investors only)
@@ -445,8 +607,8 @@ router.post('/admin/special/create', authMiddleware, requireRoles('ADMIN_SUPER',
   res.status(201).json(project);
 }));
 
-router.post('/:id/submit', authMiddleware, requireRoles('PORTEUR', 'INVESTOR', 'ADMIN_SUPER'), requireKycApproved, asyncHandler(async (req, res) => {
-  const project = await projectService.submitProject(req.params.id, req.user.id);
+router.post('/:id/submit', authMiddleware, requireRoles('PORTEUR', 'INVESTOR', 'ADMIN_SUPER'), requireKycApproved, validate(scoringInputSchema), asyncHandler(async (req, res) => {
+  const project = await projectService.submitProject(req.params.id, req.user.id, req.validated.body);
   if (!project) return res.status(404).json({ error: 'Not found' });
   return res.json(project);
 }));
@@ -471,6 +633,12 @@ router.patch('/:id/status', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_C
     req.validated.body.force,
     req.validated.body.reason
   );
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  return res.json(project);
+}));
+
+router.patch('/:id', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_COMPLIANCE'), validate(updateProjectDetailsSchema), asyncHandler(async (req, res) => {
+  const project = await projectService.updateProjectDetails(req.params.id, req.validated.body, req.user.id);
   if (!project) return res.status(404).json({ error: 'Not found' });
   return res.json(project);
 }));

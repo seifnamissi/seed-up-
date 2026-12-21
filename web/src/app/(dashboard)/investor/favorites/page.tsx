@@ -185,7 +185,7 @@ function FavoriteProjectCard({
               <div>
                 <p className="text-xs text-gray-600">Min. inv.</p>
                 <p className="font-semibold">
-                  {(project.minInvestment / 1000).toFixed(0)}k€
+                  {(project.minimumInvestment / 1000).toFixed(0)}k TND
                 </p>
               </div>
               <div>

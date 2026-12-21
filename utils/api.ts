@@ -211,7 +211,11 @@ async function apiRequest(endpoint: string, options: RequestOptions = {}) {
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
             console.error(`API Error ${response.status}:`, errorData);
-            throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+            const error: any = new Error(errorData.error || `HTTP error! status: ${response.status}`);
+            error.status = response.status;
+            error.details = errorData.details;
+            error.raw = errorData;
+            throw error;
         }
 
         const data = await response.json();

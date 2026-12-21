@@ -1,11 +1,12 @@
 // import "react-native-reanimated";
+// IMPORTANT: Mobile navigation stability guard.
+// Do not change root wrappers or auth redirects here without testing on real iOS and Android.
 import React, { useEffect } from "react";
 import { useFonts } from "expo-font";
 import { Stack, router, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { SystemBars } from "react-native-edge-to-edge";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useColorScheme, Alert, View, ActivityIndicator } from "react-native";
+import { useColorScheme, Alert, View, ActivityIndicator, Platform } from "react-native";
 import { useNetworkState } from "expo-network";
 import {
   DarkTheme,
@@ -39,7 +40,7 @@ function RootLayoutNav() {
       router.replace('/(auth)/login');
     } else if (session && inAuthGroup) {
       // Redirect away from the sign-in page.
-      router.replace('/(tabs)/(home)');
+      router.replace('/(tabs)/home');
     }
   }, [session, segments, isLoading]);
 
@@ -79,7 +80,7 @@ function RootLayoutNav() {
   return (
     <ThemeProvider value={colorScheme === "dark" ? CustomDarkTheme : CustomDefaultTheme}>
       <WidgetProvider>
-        <GestureHandlerRootView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <Stack>
             {/* Main app with tabs */}
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -114,8 +115,8 @@ function RootLayoutNav() {
               }}
             />
           </Stack>
-          <SystemBars style={"auto"} />
-        </GestureHandlerRootView>
+          {Platform.OS === 'android' ? <SystemBars style={"auto"} /> : null}
+        </View>
       </WidgetProvider>
     </ThemeProvider>
   );

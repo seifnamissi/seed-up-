@@ -10,6 +10,7 @@ const notificationService = require('../services/notificationService');
 const router = express.Router();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const ALLOWED_SELF_SERVICE_ROLES = new Set(['INVESTOR', 'PORTEUR']);
 
 // Helper function to hash password
 function hashPassword(password) {
@@ -23,6 +24,15 @@ function generateToken(user) {
     JWT_SECRET,
     { expiresIn: '7d' }
   );
+}
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function normalizeSelfServiceRole(role) {
+  const normalized = String(role || 'INVESTOR').trim().toUpperCase();
+  return ALLOWED_SELF_SERVICE_ROLES.has(normalized) ? normalized : 'INVESTOR';
 }
 
 function mapUserPayload(user) {
@@ -46,9 +56,11 @@ function mapUserPayload(user) {
 // Register endpoint
 router.post('/register', asyncHandler(async (req, res) => {
   const { email, password, firstName, lastName, role = 'INVESTOR' } = req.body;
+  const normalizedEmail = normalizeEmail(email);
+  const normalizedRole = normalizeSelfServiceRole(role);
 
   // Validate input
-  if (!email || !password) {
+  if (!normalizedEmail || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
@@ -57,8 +69,13 @@ router.post('/register', asyncHandler(async (req, res) => {
   }
 
   // Check if user already exists
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      email: {
+        equals: normalizedEmail,
+        mode: 'insensitive',
+      },
+    },
   });
 
   if (existingUser) {
@@ -73,7 +90,7 @@ router.post('/register', asyncHandler(async (req, res) => {
     // Create user
     const newUser = await tx.user.create({
       data: {
-        email,
+        email: normalizedEmail,
         firstName: firstName || 'User',
         lastName: lastName || '',
         passwordHash,
@@ -85,7 +102,7 @@ router.post('/register', asyncHandler(async (req, res) => {
     await tx.userRole.create({
       data: {
         userId: newUser.id,
-        role: role.toUpperCase(),
+        role: normalizedRole,
       },
     });
 
@@ -145,15 +162,21 @@ router.post('/register', asyncHandler(async (req, res) => {
 // Login endpoint
 router.post('/login', asyncHandler(async (req, res) => {
   const { email, password } = req.body;
+  const normalizedEmail = normalizeEmail(email);
 
   // Validate input
-  if (!email || !password) {
+  if (!normalizedEmail || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
   // Find user by email
-  const user = await prisma.user.findUnique({
-    where: { email },
+  const user = await prisma.user.findFirst({
+    where: {
+      email: {
+        equals: normalizedEmail,
+        mode: 'insensitive',
+      },
+    },
     include: {
       roles: true,
       wallet: true,
@@ -168,6 +191,10 @@ router.post('/login', asyncHandler(async (req, res) => {
   // Check account status
   if (user.accountStatus === 'SUSPENDED') {
     return res.status(403).json({ error: 'Account has been suspended' });
+  }
+
+  if (user.accountStatus === 'DELETED') {
+    return res.status(403).json({ error: 'Account has been deleted' });
   }
 
   // Verify password
@@ -231,6 +258,14 @@ router.post('/2fa/verify-login', asyncHandler(async (req, res) => {
 
   if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
     return res.status(401).json({ error: 'Two-factor authentication is not enabled for this account' });
+  }
+
+  if (user.accountStatus === 'SUSPENDED') {
+    return res.status(403).json({ error: 'Account has been suspended' });
+  }
+
+  if (user.accountStatus === 'DELETED') {
+    return res.status(403).json({ error: 'Account has been deleted' });
   }
 
   if (!verifyTotp(code, user.twoFactorSecret)) {

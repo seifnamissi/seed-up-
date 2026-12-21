@@ -16,6 +16,7 @@ router.use('/health', healthRouter);
 router.use('/auth', authRouter);
 router.use('/projects', projectRouter);
 router.use('/investments', investmentRouter);
+router.use('/payments', paymentRouter);
 router.use('/', paymentRouter);
 router.use('/kyc', kycRouter);
 router.use('/wallets', walletRouter);

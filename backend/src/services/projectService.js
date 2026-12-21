@@ -1,6 +1,7 @@
 const { prisma } = require('../prisma/client');
 const { Prisma } = require('@prisma/client');
 const notificationService = require('./notificationService');
+const scoringService = require('./ScoringService');
 
 const PROGRESS_UPDATE_ENTITY = 'PROJECT_PROGRESS_UPDATE';
 const MAX_DECIMAL_14_2 = 999999999999.99;
@@ -34,6 +35,52 @@ function serializeProject(project) {
   };
 }
 
+function serializeReward(reward) {
+  return {
+    ...reward,
+    minimumAmount: parseFloat(reward.minimumAmount.toString()),
+  };
+}
+
+function calculateProjectProgress(project, contributorsCount) {
+  const collected = parseFloat(project.amountCollected.toString());
+  const target = parseFloat(project.fundingTarget.toString());
+  const rawPercentage = target > 0 ? (collected / target) * 100 : 0;
+  const percentageReached = Math.min(100, Math.round(rawPercentage * 100) / 100);
+  const barFillPercentage = rawPercentage >= 99.5 ? 100 : Math.min(100, Math.floor(rawPercentage));
+  const daysRemaining = project.endDate
+    ? Math.max(0, Math.ceil((new Date(project.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+    : null;
+
+  return {
+    collected,
+    target,
+    percentageReached,
+    barFillPercentage,
+    contributorsCount,
+    daysRemaining,
+  };
+}
+
+async function buildProjectPublicSnapshot(projectId) {
+  const [contributors, rewards] = await Promise.all([
+    prisma.investment.findMany({
+      where: { projectId, status: { in: ['PENDING', 'ACTIVE', 'REPAID', 'LATE'] } },
+      distinct: ['investorId'],
+      select: { investorId: true },
+    }),
+    prisma.projectReward.findMany({
+      where: { projectId },
+      orderBy: { minimumAmount: 'asc' },
+    }),
+  ]);
+
+  return {
+    contributorsCount: contributors.length,
+    rewards: rewards.map(serializeReward),
+  };
+}
+
 async function getProjectLatestRejectionReason(projectId) {
   const log = await prisma.adminActionLog.findFirst({
     where: {
@@ -48,6 +95,45 @@ async function getProjectLatestRejectionReason(projectId) {
   });
 
   return log?.details?.reason || null;
+}
+
+async function listPublishedProgressUpdates(projectId) {
+  const updates = await prisma.adminActionLog.findMany({
+    where: {
+      targetEntity: PROGRESS_UPDATE_ENTITY,
+      AND: [
+        {
+          details: {
+            path: ['projectId'],
+            equals: projectId,
+          },
+        },
+        {
+          details: {
+            path: ['workflowStatus'],
+            equals: 'APPROVED',
+          },
+        },
+      ],
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return updates.map((u) => ({
+    id: u.id,
+    createdAt: u.createdAt,
+    updatedAt: u.createdAt,
+    createdBy: u.adminId,
+    workflowStatus: u.details?.workflowStatus || 'APPROVED',
+    executionStatus: u.details?.executionStatus || 'NOT_STARTED',
+    progressPercent: Number(u.details?.progressPercent || 0),
+    actualStartDate: u.details?.actualStartDate || null,
+    estimatedEndDate: u.details?.estimatedEndDate || null,
+    internalComment: u.details?.internalComment || '',
+    rejectionReason: null,
+    reviewedBy: u.details?.reviewedBy || null,
+    reviewedAt: u.details?.reviewedAt || null,
+  }));
 }
 
 async function notifyProjectStatusChange(project, status, adminId, reason = null) {
@@ -106,7 +192,7 @@ async function listProjects(user, status) {
 
     projects = await prisma.project.findMany({ 
       where,
-      include: { porteur: true },
+      include: { porteur: true, documents: true },
       orderBy: { createdAt: 'desc' } 
     });
   } else {
@@ -156,21 +242,349 @@ async function getProjectById(id, user) {
   const project = await prisma.project.findUnique({ where: { id }, include: { porteur: true } });
   if (!project) return null;
 
-  if (project.status === 'ACTIVE') {
-    return serializeProject(project);
-  }
-  if (user?.roles?.some((r) => r.startsWith('ADMIN'))) {
-    return serializeProject(project);
-  }
-  if (user?.id && project.porteurId === user.id) {
-    const rejectionReason = await getProjectLatestRejectionReason(project.id);
-    return {
+  const { contributorsCount, rewards } = await buildProjectPublicSnapshot(project.id);
+  const progressMetrics = calculateProjectProgress(project, contributorsCount);
+
+  const publishedProgressUpdates = await listPublishedProgressUpdates(project.id);
+
+  // Public projects: ACTIVE, FUNDED, CLOSED
+  const isPublic = ['ACTIVE', 'FUNDED', 'CLOSED'].includes(project.status);
+  const isAdmin = user?.roles?.some((r) => r.startsWith('ADMIN'));
+  const isPorteur = user?.id && project.porteurId === user.id;
+
+  if (isPublic || isAdmin || isPorteur) {
+    const result = {
       ...serializeProject(project),
-      rejectionReason,
+      investorCount: contributorsCount,
+      progressMetrics,
+      rewards,
+      progressUpdates: publishedProgressUpdates,
     };
+
+    // Add rejection reason only for porteur viewing their own rejected project
+    if (isPorteur && project.status === 'REJECTED') {
+      result.rejectionReason = await getProjectLatestRejectionReason(project.id);
+    }
+
+    return result;
   }
 
   return null;
+}
+
+async function getProjectProgress(projectId) {
+  const project = await prisma.project.findUnique({ where: { id: projectId } });
+  if (!project) {
+    const err = new Error('Project not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const contributors = await prisma.investment.findMany({
+    where: { projectId, status: { in: ['PENDING', 'ACTIVE', 'REPAID', 'LATE'] } },
+    distinct: ['investorId'],
+    select: { investorId: true },
+  });
+
+  return calculateProjectProgress(project, contributors.length);
+}
+
+async function listProjectRewards(projectId) {
+  const rewards = await prisma.projectReward.findMany({
+    where: { projectId },
+    orderBy: { minimumAmount: 'asc' },
+  });
+  return rewards.map(serializeReward);
+}
+
+async function listProjectContributors(projectId) {
+  const investments = await prisma.investment.findMany({
+    where: { projectId, status: { in: ['PENDING', 'ACTIVE', 'REPAID', 'LATE'] } },
+    include: {
+      investor: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+        },
+      },
+      reward: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return investments.map((inv) => ({
+    id: inv.id,
+    amount: parseFloat(inv.amount.toString()),
+    createdAt: inv.createdAt,
+    investor: {
+      id: inv.investor.id,
+      firstName: inv.investor.firstName,
+      lastName: inv.investor.lastName,
+      displayName: [inv.investor.firstName, inv.investor.lastName].filter(Boolean).join(' ').trim() || inv.investor.email,
+    },
+    reward: inv.reward ? serializeReward(inv.reward) : null,
+  }));
+}
+
+async function listProjectComments(projectId) {
+  const comments = await prisma.projectComment.findMany({
+    where: {
+      projectId,
+      parentCommentId: null,
+      isVisible: true,
+    },
+    include: {
+      author: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+        },
+      },
+      replies: {
+        where: { isVisible: true },
+        include: {
+          author: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const mapComment = (comment) => ({
+    id: comment.id,
+    projectId: comment.projectId,
+    parentCommentId: comment.parentCommentId,
+    content: comment.content,
+    createdAt: comment.createdAt,
+    updatedAt: comment.updatedAt,
+    author: {
+      id: comment.author.id,
+      displayName: [comment.author.firstName, comment.author.lastName].filter(Boolean).join(' ').trim() || comment.author.email,
+    },
+    replies: Array.isArray(comment.replies)
+      ? comment.replies.map((reply) => ({
+          id: reply.id,
+          projectId: reply.projectId,
+          parentCommentId: reply.parentCommentId,
+          content: reply.content,
+          createdAt: reply.createdAt,
+          updatedAt: reply.updatedAt,
+          author: {
+            id: reply.author.id,
+            displayName: [reply.author.firstName, reply.author.lastName].filter(Boolean).join(' ').trim() || reply.author.email,
+          },
+        }))
+      : [],
+  });
+
+  return comments.map(mapComment);
+}
+
+async function createProjectComment(projectId, authorId, input) {
+  const project = await prisma.project.findUnique({ where: { id: projectId } });
+  if (!project) {
+    const err = new Error('Project not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (project.status !== 'ACTIVE') {
+    const err = new Error('Comments are only available for active projects');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const author = await prisma.user.findUnique({
+    where: { id: authorId },
+    select: { id: true, accountStatus: true, isCommentBlocked: true },
+  });
+
+  if (!author) {
+    const err = new Error('Author not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (author.accountStatus !== 'ACTIVE') {
+    const err = new Error('Your account is not allowed to comment');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  if (author.isCommentBlocked) {
+    const err = new Error('You are temporarily blocked from posting comments');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  if (input.parentCommentId) {
+    const parent = await prisma.projectComment.findUnique({ where: { id: input.parentCommentId } });
+    if (!parent || parent.projectId !== projectId) {
+      const err = new Error('Parent comment not found for this project');
+      err.statusCode = 400;
+      throw err;
+    }
+  }
+
+  const created = await prisma.projectComment.create({
+    data: {
+      projectId,
+      authorId,
+      content: input.content.trim(),
+      parentCommentId: input.parentCommentId || null,
+    },
+    include: {
+      author: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  return {
+    id: created.id,
+    projectId: created.projectId,
+    parentCommentId: created.parentCommentId,
+    content: created.content,
+    createdAt: created.createdAt,
+    updatedAt: created.updatedAt,
+    author: {
+      id: created.author.id,
+      displayName: [created.author.firstName, created.author.lastName].filter(Boolean).join(' ').trim() || created.author.email,
+    },
+    replies: [],
+  };
+}
+
+async function updateProjectComment(commentId, authorId, input) {
+  const comment = await prisma.projectComment.findUnique({
+    where: { id: commentId },
+    include: { author: true },
+  });
+
+  if (!comment) {
+    const err = new Error('Comment not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  // Allow author to edit or admin users
+  const isAuthor = comment.authorId === authorId;
+  if (!isAuthor) {
+    const err = new Error('You can only edit your own comments');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  const updated = await prisma.projectComment.update({
+    where: { id: commentId },
+    data: {
+      content: input.content.trim(),
+    },
+    include: {
+      author: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+        },
+      },
+      project: {
+        select: {
+          id: true,
+          title: true,
+        },
+      },
+      parentComment: true,
+      replies: {
+        include: {
+          author: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return {
+    id: updated.id,
+    projectId: updated.projectId,
+    parentCommentId: updated.parentCommentId,
+    content: updated.content,
+    createdAt: updated.createdAt,
+    updatedAt: updated.updatedAt,
+    author: {
+      id: updated.author.id,
+      displayName: [updated.author.firstName, updated.author.lastName].filter(Boolean).join(' ').trim() || updated.author.email,
+    },
+    replies: updated.replies.map(r => ({
+      id: r.id,
+      content: r.content,
+      author: {
+        id: r.author.id,
+        displayName: [r.author.firstName, r.author.lastName].filter(Boolean).join(' ').trim() || r.author.email,
+      },
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    })),
+  };
+}
+
+async function deleteProjectComment(commentId, authorId, userRoles = []) {
+  const comment = await prisma.projectComment.findUnique({
+    where: { id: commentId },
+    include: { author: true },
+  });
+
+  if (!comment) {
+    const err = new Error('Comment not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  // Allow author to delete or admin users
+  const isAuthor = comment.authorId === authorId;
+  const isAdmin = userRoles.some(role => role.startsWith('ADMIN_'));
+  
+  if (!isAuthor && !isAdmin) {
+    const err = new Error('You can only delete your own comments');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  // Delete all replies first
+  await prisma.projectComment.deleteMany({
+    where: { parentCommentId: commentId },
+  });
+
+  // Delete the comment
+  await prisma.projectComment.delete({
+    where: { id: commentId },
+  });
+
+  return { success: true };
 }
 
 async function createProject(input, userId) {
@@ -197,7 +611,7 @@ async function createProject(input, userId) {
         minRate: input.minRate ? new Prisma.Decimal(input.minRate) : null,
         maxRate: input.maxRate ? new Prisma.Decimal(input.maxRate) : null,
         porteurId: userId,
-        status: input.status || 'PENDING_APPROVAL',
+        status: input.status || 'DRAFT',
       },
     });
 
@@ -222,12 +636,24 @@ async function createProject(input, userId) {
   return serializeProject(project);
 }
 
-async function submitProject(id, userId) {
+async function submitProject(id, userId, scoringInput = {}) {
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project) return null;
   if (project.porteurId !== userId) {
     const err = new Error('Only owner can submit');
     err.statusCode = 403;
+    throw err;
+  }
+
+  const scoreResult = await scoringService.runScoring(id, scoringInput, { persist: true });
+  if (scoreResult.verdict === 'ELIMINATED') {
+    const err = new Error('Project eliminated by scoring engine');
+    err.statusCode = 422;
+    err.details = {
+      verdict: scoreResult.verdict,
+      score: scoreResult.score,
+      redFlags: scoreResult.logs?.redFlags || [],
+    };
     throw err;
   }
 
@@ -238,7 +664,10 @@ async function submitProject(id, userId) {
 
   await notifyProjectStatusChange(updated, 'PENDING_APPROVAL');
 
-  return serializeProject(updated);
+  return {
+    ...serializeProject(updated),
+    score: scoreResult,
+  };
 }
 
 async function approveProject(id, adminId) {
@@ -315,6 +744,72 @@ async function updateProjectImage(id, imageUrl, adminId) {
         action: 'UPDATE_PROJECT_IMAGE',
         oldImageUrl,
         newImageUrl: imageUrl
+      },
+    },
+  });
+
+  return serializeProject(updated);
+}
+
+async function updateProjectDetails(id, input, adminId) {
+  const project = await prisma.project.findUnique({ where: { id } });
+  if (!project) return null;
+
+  ensureDecimalWithinRange('fundingTarget', input.fundingTarget, MAX_DECIMAL_14_2);
+  ensureDecimalWithinRange('minimumInvestment', input.minimumInvestment, MAX_DECIMAL_14_2);
+  ensureDecimalWithinRange('interestRate', input.interestRate, MAX_DECIMAL_5_2);
+  ensureDecimalWithinRange('minRate', input.minRate, MAX_DECIMAL_5_2);
+  ensureDecimalWithinRange('maxRate', input.maxRate, MAX_DECIMAL_5_2);
+
+  const data = {};
+
+  if (input.title !== undefined) data.title = input.title;
+  if (input.description !== undefined) data.description = input.description;
+  if (input.category !== undefined) data.category = input.category;
+  if (input.location !== undefined) data.location = input.location;
+  if (input.riskLevel !== undefined) data.riskLevel = input.riskLevel;
+  if (input.durationMonths !== undefined) data.durationMonths = input.durationMonths;
+  if (input.isSpecial !== undefined) data.isSpecial = Boolean(input.isSpecial);
+
+  if (input.fundingTarget !== undefined) {
+    data.fundingTarget = new Prisma.Decimal(input.fundingTarget);
+  }
+
+  if (input.minimumInvestment !== undefined) {
+    data.minimumInvestment = new Prisma.Decimal(input.minimumInvestment);
+  }
+
+  if (input.interestRate !== undefined) {
+    data.interestRate = input.interestRate === null ? null : new Prisma.Decimal(input.interestRate);
+  }
+
+  if (input.minRate !== undefined) {
+    data.minRate = input.minRate === null ? null : new Prisma.Decimal(input.minRate);
+  }
+
+  if (input.maxRate !== undefined) {
+    data.maxRate = input.maxRate === null ? null : new Prisma.Decimal(input.maxRate);
+  }
+
+  if (input.isSpecial === false) {
+    data.minRate = null;
+    data.maxRate = null;
+  }
+
+  const updated = await prisma.project.update({
+    where: { id },
+    data,
+  });
+
+  await prisma.adminActionLog.create({
+    data: {
+      adminId,
+      actionType: 'OTHER',
+      targetEntity: 'Project',
+      targetId: id,
+      details: {
+        action: 'UPDATE_PROJECT_DETAILS',
+        updatedFields: Object.keys(data),
       },
     },
   });
@@ -754,6 +1249,105 @@ async function listSubmittedProgressUpdatesForAdmin() {
   });
 }
 
+async function listProjectProgressUpdatesForAdmin(projectId) {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    include: { porteur: true },
+  });
+
+  if (!project) {
+    const err = new Error('Project not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const updates = await prisma.adminActionLog.findMany({
+    where: {
+      targetEntity: PROGRESS_UPDATE_ENTITY,
+      details: {
+        path: ['projectId'],
+        equals: projectId,
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return updates.map((u) => ({
+    id: u.id,
+    createdAt: u.createdAt,
+    projectId,
+    projectTitle: project.title,
+    ownerId: project.porteurId,
+    ownerEmail: project.porteur?.email || null,
+    workflowStatus: u.details?.workflowStatus || 'DRAFT',
+    executionStatus: u.details?.executionStatus || 'NOT_STARTED',
+    progressPercent: Number(u.details?.progressPercent || 0),
+    actualStartDate: u.details?.actualStartDate || null,
+    estimatedEndDate: u.details?.estimatedEndDate || null,
+    internalComment: u.details?.internalComment || '',
+    rejectionReason: u.details?.rejectionReason || null,
+    reviewedBy: u.details?.reviewedBy || null,
+    reviewedAt: u.details?.reviewedAt || null,
+  }));
+}
+
+async function publishProgressUpdateByAdmin(adminId, projectId, input) {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    include: { porteur: true },
+  });
+
+  if (!project) {
+    const err = new Error('Project not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (!['FUNDED', 'ACTIVE', 'CLOSED'].includes(project.status)) {
+    const err = new Error('Progress updates can be published only after project acceptance/financing');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const nowIso = new Date().toISOString();
+  const created = await prisma.adminActionLog.create({
+    data: {
+      adminId,
+      actionType: 'OTHER',
+      targetEntity: PROGRESS_UPDATE_ENTITY,
+      targetId: projectId,
+      details: {
+        projectId,
+        workflowStatus: 'APPROVED',
+        executionStatus: input.executionStatus,
+        progressPercent: input.progressPercent,
+        actualStartDate: input.actualStartDate,
+        estimatedEndDate: input.estimatedEndDate,
+        internalComment: input.internalComment,
+        rejectionReason: null,
+        reviewedBy: adminId,
+        reviewedAt: nowIso,
+        publicationSource: 'ADMIN_DIRECT',
+      },
+    },
+  });
+
+  if (project.porteurId) {
+    await notificationService.createNotification({
+      userId: project.porteurId,
+      type: 'IN_APP',
+      title: 'Nouvelle mise a jour d\'avancement publiee',
+      message: `Un administrateur a publie une mise a jour d'avancement pour votre projet \"${project.title}\".`,
+    });
+  }
+
+  return {
+    id: created.id,
+    workflowStatus: 'APPROVED',
+    publicationSource: 'ADMIN_DIRECT',
+  };
+}
+
 async function approveProgressUpdateByAdmin(adminId, updateId) {
   const update = await prisma.adminActionLog.findFirst({ where: { id: updateId, targetEntity: PROGRESS_UPDATE_ENTITY } });
   if (!update) {
@@ -849,6 +1443,7 @@ module.exports = {
   authorizeDisbursement,
   archiveProject,
   updateProjectImage,
+  updateProjectDetails,
   updateProjectStatus,
   listOwnerProjects,
   getOwnerProjectById,
@@ -856,10 +1451,19 @@ module.exports = {
   createProjectProgressUpdateDraft,
   submitProjectProgressUpdate,
   listSubmittedProgressUpdatesForAdmin,
+  listProjectProgressUpdatesForAdmin,
+  publishProgressUpdateByAdmin,
   approveProgressUpdateByAdmin,
   rejectProgressUpdateByAdmin,
   submitRateBid,
   getRateSummary,
   finalizeSpecialRate,
   getArchivedProjects,
+  getProjectProgress,
+  listProjectRewards,
+  listProjectContributors,
+  listProjectComments,
+  createProjectComment,
+  updateProjectComment,
+  deleteProjectComment,
 };

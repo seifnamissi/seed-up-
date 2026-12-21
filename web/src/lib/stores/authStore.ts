@@ -23,7 +23,10 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
 
-      setUser: (user) => set({ user, isAuthenticated: !!user }),
+      setUser: (user) => {
+        const token = get().token;
+        set({ user, isAuthenticated: !!user && !!token });
+      },
 
       setToken: (token) => {
         if (token) {
@@ -31,7 +34,7 @@ export const useAuthStore = create<AuthState>()(
         } else {
           localStorage.removeItem('authToken');
         }
-        set({ token });
+        set({ token, isAuthenticated: !!token && !!get().user });
       },
 
       login: (user, token) => {
@@ -68,7 +71,6 @@ export const useAuthStore = create<AuthState>()(
       name: 'auth-storage',
       partialize: (state) => ({
         user: state.user,
-        token: state.token,
         isAuthenticated: state.isAuthenticated,
       }),
     }

@@ -4,12 +4,36 @@ const { authMiddleware } = require('../middleware/auth');
 const { requireRoles } = require('../middleware/roles');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { prisma } = require('../prisma/client');
+const { Prisma } = require('@prisma/client');
 const { generateBase32Secret, verifyTotp, buildOtpAuthUrl } = require('../utils/totp');
 
 const router = express.Router();
 
 function hashPassword(password) {
   return crypto.createHash('sha256').update(password).digest('hex');
+}
+
+const MAX_DECIMAL_14_2 = 999999999999.99;
+
+function parseMoneyInput(value, fieldName) {
+  if (value === undefined || value === null || value === '') return undefined;
+  const num = Number(value);
+  if (!Number.isFinite(num)) {
+    const err = new Error(`${fieldName} is invalid`);
+    err.statusCode = 400;
+    throw err;
+  }
+  if (num < 0) {
+    const err = new Error(`${fieldName} cannot be negative`);
+    err.statusCode = 400;
+    throw err;
+  }
+  if (num > MAX_DECIMAL_14_2) {
+    const err = new Error(`${fieldName} is too large`);
+    err.statusCode = 400;
+    throw err;
+  }
+  return num;
 }
 
 // Get current user profile
@@ -188,6 +212,61 @@ router.put('/me/password', authMiddleware, asyncHandler(async (req, res) => {
   res.json({ message: 'Password updated successfully' });
 }));
 
+router.get('/me/deletion-request', authMiddleware, asyncHandler(async (req, res) => {
+  const latestRequest = await prisma.accountDeletionRequest.findFirst({
+    where: { userId: req.user.id },
+    orderBy: { requestedAt: 'desc' },
+  });
+
+  res.json(latestRequest);
+}));
+
+router.post('/me/deletion-request', authMiddleware, asyncHandler(async (req, res) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    include: { roles: true, wallet: true, kycProfile: true },
+  });
+
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  if (user.accountStatus === 'DELETED') {
+    return res.status(400).json({ error: 'Account already deleted' });
+  }
+
+  const existingPending = await prisma.accountDeletionRequest.findFirst({
+    where: { userId: req.user.id, status: 'PENDING' },
+  });
+
+  if (existingPending) {
+    return res.status(409).json({ error: 'An account deletion request is already pending' });
+  }
+
+  const created = await prisma.accountDeletionRequest.create({
+    data: {
+      userId: req.user.id,
+      reason: reason || null,
+      status: 'PENDING',
+      userSnapshot: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phone: user.phone,
+        accountStatus: user.accountStatus,
+        roles: user.roles.map((r) => r.role),
+        kycStatus: user.kycProfile?.status || 'PENDING',
+        walletBalance: user.wallet?.balance?.toString() || '0',
+        walletPendingBalance: user.wallet?.pendingBalance?.toString() || '0',
+        createdAt: user.createdAt,
+      },
+    },
+  });
+
+  res.status(201).json(created);
+}));
+
 router.get('/', authMiddleware, requireRoles('ADMIN_SUPER'), asyncHandler(async (req, res) => {
   const page = Number(req.query.page || 1);
   const limit = Number(req.query.limit || 20);
@@ -240,6 +319,74 @@ router.post('/:id/activate', authMiddleware, requireRoles('ADMIN_SUPER'), asyncH
     data: { accountStatus: 'ACTIVE' },
   });
   res.json(user);
+}));
+
+router.patch('/:id/financials', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_FINANCIAL'), asyncHandler(async (req, res) => {
+  const balance = parseMoneyInput(req.body.balance, 'balance');
+  const pendingBalance = parseMoneyInput(req.body.pendingBalance, 'pendingBalance');
+  const isFrozen = req.body.isFrozen;
+  const currency = req.body.currency;
+
+  if (
+    balance === undefined &&
+    pendingBalance === undefined &&
+    typeof isFrozen !== 'boolean' &&
+    currency === undefined
+  ) {
+    return res.status(400).json({ error: 'No financial fields provided' });
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+
+  const existingWallet = await prisma.wallet.findUnique({ where: { userId: req.params.id } });
+
+  const walletData = {
+    ...(balance !== undefined && { balance: new Prisma.Decimal(balance) }),
+    ...(pendingBalance !== undefined && { pendingBalance: new Prisma.Decimal(pendingBalance) }),
+    ...(typeof isFrozen === 'boolean' && { isFrozen }),
+    ...(currency !== undefined && { currency: String(currency).toUpperCase() }),
+  };
+
+  const wallet = existingWallet
+    ? await prisma.wallet.update({
+        where: { userId: req.params.id },
+        data: walletData,
+      })
+    : await prisma.wallet.create({
+        data: {
+          userId: req.params.id,
+          balance: walletData.balance || new Prisma.Decimal(0),
+          pendingBalance: walletData.pendingBalance || new Prisma.Decimal(0),
+          currency: walletData.currency || 'TND',
+          isFrozen: typeof walletData.isFrozen === 'boolean' ? walletData.isFrozen : false,
+        },
+      });
+
+  await prisma.adminActionLog.create({
+    data: {
+      adminId: req.user.id,
+      actionType: 'OTHER',
+      targetEntity: 'Wallet',
+      targetId: wallet.id,
+      details: {
+        action: 'UPDATE_USER_FINANCIALS',
+        userId: req.params.id,
+        updatedFields: Object.keys(walletData),
+      },
+    },
+  });
+
+  return res.json({
+    id: wallet.id,
+    userId: wallet.userId,
+    balance: Number(wallet.balance),
+    pendingBalance: Number(wallet.pendingBalance),
+    currency: wallet.currency,
+    isFrozen: wallet.isFrozen,
+  });
 }));
 
 // Update user preferences

@@ -1,0 +1,5 @@
+ALTER TABLE "ProjectComment"
+ADD COLUMN "isVisible" BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE "User"
+ADD COLUMN "isCommentBlocked" BOOLEAN NOT NULL DEFAULT false;

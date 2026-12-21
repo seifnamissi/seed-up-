@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/authStore';
 import { authAPI } from '@/lib/api';
 import Link from 'next/link';
@@ -9,8 +9,6 @@ import { toast } from 'sonner';
 
 export default function LoginPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect');
   const { login } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
@@ -23,20 +21,12 @@ export default function LoginPage() {
   const handleLoginSuccess = (response: { user: any; token: string }) => {
     login(response.user, response.token);
     toast.success('Connexion réussie!');
+    const redirectUrl =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('redirect')
+        : null;
 
-    if (redirectUrl) {
-      router.push(redirectUrl);
-      return;
-    }
-
-    const userRoles = response.user.roles;
-    if (userRoles.includes('ADMIN_SUPER') || userRoles.includes('ADMIN_COMPLIANCE') || userRoles.includes('ADMIN_FINANCIAL')) {
-      router.push('/admin');
-    } else if (userRoles.includes('PORTEUR')) {
-      router.push('/owner');
-    } else {
-      router.push('/investor');
-    }
+    router.push(redirectUrl || '/');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,7 +34,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await authAPI.login(formData);
+      const response = await authAPI.login({
+        ...formData,
+        email: formData.email.trim().toLowerCase(),
+      });
       if (response.requiresTwoFactor && response.twoFactorToken) {
         setTwoFactorToken(response.twoFactorToken);
         toast.info('Entrez le code de votre application d’authentification');
@@ -73,13 +66,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 to-accent/5 px-4">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-xl">
+    <div className="min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.12),transparent_35%),radial-gradient(circle_at_bottom_right,hsl(var(--accent)/0.12),transparent_35%)] px-4 py-12">
+      <div className="max-w-md w-full space-y-8 bg-white/90 backdrop-blur-xl p-8 rounded-3xl border border-white shadow-2xl">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-gray-900">
+          <h2 className="text-3xl font-semibold text-foreground">
             Connexion
           </h2>
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-muted-foreground">
             Accédez à votre compte SeedUp
           </p>
         </div>
@@ -88,7 +81,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="mt-8 space-y-6">
           <div className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">
                 Email
               </label>
               <input
@@ -104,7 +97,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1">
                 Mot de passe
               </label>
               <input
@@ -128,7 +121,7 @@ export default function LoginPage() {
                 type="checkbox"
                 className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
               />
-              <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
+              <label htmlFor="remember-me" className="ml-2 block text-sm text-foreground">
                 Se souvenir de moi
               </label>
             </div>
@@ -149,7 +142,7 @@ export default function LoginPage() {
           </button>
 
           <div className="text-center text-sm">
-            <span className="text-gray-600">Pas encore de compte? </span>
+            <span className="text-muted-foreground">Pas encore de compte? </span>
             <Link href="/register" className="font-medium text-primary hover:text-primary/80">
               S'inscrire
             </Link>
@@ -158,7 +151,7 @@ export default function LoginPage() {
         ) : (
         <form onSubmit={handleVerifyTwoFactor} className="mt-8 space-y-6">
           <div>
-            <label htmlFor="twoFactorCode" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="twoFactorCode" className="block text-sm font-medium text-foreground mb-1">
               Code d'authentification (6 chiffres)
             </label>
             <input
@@ -188,7 +181,7 @@ export default function LoginPage() {
               setTwoFactorToken(null);
               setTwoFactorCode('');
             }}
-            className="w-full py-3 border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="w-full py-3 border border-border rounded-xl hover:bg-muted"
           >
             Retour
           </button>

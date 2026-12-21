@@ -87,8 +87,8 @@ export default function InvestorDashboard() {
     <div>
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Tableau de bord investisseur</h1>
-        <p className="text-gray-600">
+        <h1 className="text-4xl font-semibold mb-2 text-slate-900">Votre patrimoine souverain</h1>
+        <p className="text-slate-500">
           Bienvenue sur votre espace d'investissement
         </p>
       </div>
@@ -147,18 +147,18 @@ export default function InvestorDashboard() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {stats.map((stat, index) => (
-          <div key={index} className="bg-white p-6 rounded-xl shadow-sm">
+          <div key={index} className="dashboard-kpi">
             <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${stat.color}`}>
               {stat.icon}
             </div>
             <div className="text-2xl font-bold mb-1">{stat.value}</div>
-            <div className="text-sm text-gray-600">{stat.label}</div>
+            <div className="text-sm text-slate-500">{stat.label}</div>
           </div>
         ))}
       </div>
 
       {/* Recent Investments */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="dashboard-card-soft p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Investissements récents</h2>
           {investments && investments.length > 0 && (
@@ -180,7 +180,7 @@ export default function InvestorDashboard() {
               <button
                 key={investment.id}
                 onClick={() => handleInvestmentClick(investment.id)}
-                className="w-full text-left flex items-center justify-between py-3 px-4 border-b last:border-0 hover:bg-gray-50 rounded transition-colors cursor-pointer"
+                className="w-full text-left flex items-center justify-between py-3 px-4 border-b border-slate-100 last:border-0 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
               >
                 <div>
                   <div className="font-medium">{investment.project?.title || 'Projet'}</div>
@@ -192,7 +192,7 @@ export default function InvestorDashboard() {
                   <div className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
                     investment.status === 'ACTIVE' ? 'bg-green-100 text-green-700' :
                     investment.status === 'PENDING' ? 'bg-yellow-100 text-yellow-700' :
-                    'bg-gray-100 text-gray-700'
+                    'bg-slate-100 text-slate-700'
                   }`}>
                     {investment.status}
                   </div>
@@ -210,7 +210,7 @@ export default function InvestorDashboard() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 mt-8">
+      <div className="dashboard-card-soft p-6 mt-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Dernieres notifications</h2>
           <a href="/investor/notifications" className="text-primary font-medium text-sm hover:underline">
@@ -220,7 +220,7 @@ export default function InvestorDashboard() {
         {notifications.length > 0 ? (
           <div className="space-y-3">
             {notifications.slice(0, 5).map((notification) => (
-              <div key={notification.id} className="p-3 rounded-lg border border-gray-100 bg-gray-50">
+              <div key={notification.id} className="p-3 rounded-xl border border-slate-100 bg-slate-50/70">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-medium text-gray-900 truncate">{notification.title}</p>
                   {!notification.isRead && <span className="w-2 h-2 rounded-full bg-blue-500" />}

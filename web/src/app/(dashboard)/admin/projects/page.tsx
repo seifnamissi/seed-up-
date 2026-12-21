@@ -1,20 +1,58 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectsAPI } from '@/lib/api';
 import { Project } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/utils/helpers';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { ArrowLeft, CheckCircle, XCircle, Clock, FileText, ExternalLink } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 
 export default function ProjectsManagement() {
   const searchParams = useSearchParams();
   const status = searchParams.get('status');
+  const queryClient = useQueryClient();
 
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ['admin-projects', status],
     queryFn: () => projectsAPI.getAllProjects({ status: status as any }),
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: (projectId: string) => projectsAPI.updateProjectStatus(projectId, 'CLOSED'),
+    onSuccess: () => {
+      toast.success('Projet archivé');
+      queryClient.invalidateQueries({ queryKey: ['admin-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Impossible d\'archiver le projet');
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: (projectId: string) => projectsAPI.approveProject(projectId),
+    onSuccess: () => {
+      toast.success('Projet approuve');
+      queryClient.invalidateQueries({ queryKey: ['admin-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Impossible d\'approuver le projet');
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: (projectId: string) => projectsAPI.updateProjectStatus(projectId, 'REJECTED'),
+    onSuccess: () => {
+      toast.success('Projet rejete');
+      queryClient.invalidateQueries({ queryKey: ['admin-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Impossible de rejeter le projet');
+    },
   });
 
   const getStatusIcon = (projectStatus: string) => {
@@ -78,15 +116,80 @@ export default function ProjectsManagement() {
                 </div>
                 {project.status === 'PENDING_APPROVAL' && (
                   <div className="flex gap-2">
-                    <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                    <button
+                      onClick={() => approveMutation.mutate(project.id)}
+                      disabled={approveMutation.isPending || rejectMutation.isPending}
+                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                    >
                       Approuver
                     </button>
-                    <button className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    <button
+                      onClick={() => rejectMutation.mutate(project.id)}
+                      disabled={approveMutation.isPending || rejectMutation.isPending}
+                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                    >
                       Rejeter
                     </button>
                   </div>
                 )}
               </div>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap gap-2">
+              <Link
+                href={`/projects/${project.id}`}
+                className="px-3 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50"
+              >
+                Détail
+              </Link>
+              <Link
+                href={`/admin/progress-updates?projectId=${project.id}&projectTitle=${encodeURIComponent(project.title)}`}
+                className="px-3 py-2 rounded-lg border border-blue-300 text-blue-700 bg-blue-50 text-sm font-medium hover:bg-blue-100"
+              >
+                Avancement
+              </Link>
+              {(project.status === 'ACTIVE' || project.status === 'FUNDED') && (
+                <button
+                  onClick={() => archiveMutation.mutate(project.id)}
+                  disabled={archiveMutation.isPending}
+                  className="px-3 py-2 rounded-lg border border-amber-300 text-amber-800 bg-amber-50 text-sm font-medium hover:bg-amber-100 disabled:opacity-50"
+                >
+                  Archiver
+                </button>
+              )}
+            </div>
+
+            <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
+                <FileText size={16} />
+                Documents fournis ({project.documents?.length ?? 0})
+              </div>
+
+              {project.documents && project.documents.length > 0 ? (
+                <div className="space-y-2">
+                  {project.documents.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-gray-900">{doc.fileName}</p>
+                        <p className="text-xs text-gray-500">
+                          {doc.type} • {(doc.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      </div>
+                      <a
+                        href={doc.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                      >
+                        Ouvrir
+                        <ExternalLink size={12} />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-gray-500">Aucun document joint.</p>
+              )}
             </div>
           </div>
         ))}

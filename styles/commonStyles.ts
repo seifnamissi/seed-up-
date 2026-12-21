@@ -2,18 +2,84 @@
 import { StyleSheet, ViewStyle, TextStyle } from 'react-native';
 
 export const colors = {
-  background: '#F5F5DC',        // Beige - a light, natural color
-  text: '#2E8B57',              // Sea Green - represents growth and nature
-  textSecondary: '#6B8E23',     // Olive Drab - a muted green for less important text
-  primary: '#32CD32',           // Lime Green - a vibrant, energetic green
-  secondary: '#90EE90',         // Light Green - a softer, complementary green
-  accent: '#ADFF2F',            // Green Yellow - a bright accent color
-  card: '#FFFFFF',              // White - clean and simple for content cards
-  highlight: '#98FB98',         // Pale Green - subtle highlight color
-  success: '#32CD32',
-  warning: '#FFD700',
-  danger: '#FF6347',
-  border: '#D3D3D3',
+  background: '#F2F1F7',
+  text: '#101428',
+  textSecondary: '#6C738F',
+  primary: '#101E84',
+  secondary: '#1B2DB0',
+  accent: '#1E8E3E',
+  card: '#FFFFFF',
+  highlight: '#E8F5EB',
+  success: '#1E8E3E',
+  warning: '#D48E00',
+  danger: '#D7364A',
+  error: '#D7364A',
+  border: '#E4E7F2',
+  muted: '#EEF1FA',
+  navySoft: '#2738A5',
+};
+
+export const spacing = {
+  xs: 6,
+  sm: 10,
+  md: 16,
+  lg: 20,
+  xl: 24,
+  xxl: 32,
+};
+
+export const radius = {
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 26,
+  pill: 999,
+};
+
+export const shadows = {
+  soft: {
+    shadowColor: '#0C1248',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  medium: {
+    shadowColor: '#0C1248',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 22,
+    elevation: 10,
+  },
+};
+
+export const typography = {
+  titleLg: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: '800' as TextStyle['fontWeight'],
+  },
+  titleMd: {
+    fontSize: 26,
+    lineHeight: 32,
+    fontWeight: '800' as TextStyle['fontWeight'],
+  },
+  titleSm: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '700' as TextStyle['fontWeight'],
+  },
+  body: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '400' as TextStyle['fontWeight'],
+  },
+  caption: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600' as TextStyle['fontWeight'],
+    letterSpacing: 0.2,
+  },
 };
 
 export const buttonStyles = StyleSheet.create({
@@ -21,25 +87,26 @@ export const buttonStyles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingVertical: 14,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadows.soft,
   },
   secondary: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.highlight,
     paddingVertical: 14,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   outline: {
     backgroundColor: 'transparent',
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.primary,
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -55,43 +122,40 @@ export const commonStyles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scrollContent: {
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.md,
     paddingBottom: 100,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    ...typography.titleMd,
     color: colors.text,
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '500',
     color: colors.textSecondary,
     marginBottom: 16,
   },
   text: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '400',
     color: colors.text,
-    lineHeight: 24,
+    lineHeight: 22,
   },
   textSecondary: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '400',
     color: colors.textSecondary,
-    lineHeight: 20,
+    lineHeight: 18,
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: radius.lg,
+    padding: spacing.md,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.soft,
   },
   cardTitle: {
     fontSize: 18,
@@ -111,13 +175,13 @@ export const commonStyles = StyleSheet.create({
     color: colors.card,
   },
   input: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.muted,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
+    paddingVertical: 13,
+    fontSize: 15,
     color: colors.text,
     marginBottom: 16,
   },

@@ -8,7 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   Platform,
-  Animated,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,6 +16,7 @@ import { IconSymbol } from '@/components/IconSymbol';
 import ProjectCard from '@/components/ProjectCard';
 import { api } from '@/utils/api';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useAuth } from '@/contexts/AuthContext';
 
 const categories = [
   { id: 'tous', label: 'Tous', icon: '🌍' },
@@ -30,46 +30,17 @@ const categories = [
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { isPorteur } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('tous');
   const [projects, setProjects] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const scrollY = new Animated.Value(0);
   const refreshInProgressRef = useRef(false);
   const lastRefreshAtRef = useRef(0);
 
-  const refreshHomeData = React.useCallback(async () => {
-    const now = Date.now();
-    if (refreshInProgressRef.current) return;
-    if (now - lastRefreshAtRef.current < 1000) return;
-
-    refreshInProgressRef.current = true;
-    try {
-      await Promise.all([loadProjects(), loadUnreadNotifications()]);
-      lastRefreshAtRef.current = Date.now();
-    } finally {
-      refreshInProgressRef.current = false;
-    }
-  }, []);
-
-  // Reload projects when screen comes into focus
-  useFocusEffect(
-    React.useCallback(() => {
-      refreshHomeData();
-
-      const intervalId = setInterval(() => {
-        refreshHomeData();
-      }, 5000);
-
-      return () => {
-        clearInterval(intervalId);
-      };
-    }, [refreshHomeData])
-  );
-
-  const loadUnreadNotifications = async () => {
+  const loadUnreadNotifications = React.useCallback(async () => {
     try {
       const notifications = await api.get('/notifications');
       if (Array.isArray(notifications)) {
@@ -79,9 +50,9 @@ export default function HomeScreen() {
     } catch (error) {
       console.error('Failed to load notifications:', error);
     }
-  };
+  }, []);
 
-  const loadProjects = async () => {
+  const loadProjects = React.useCallback(async () => {
     try {
       setIsLoading(true);
       const [projectsResult, likesResult] = await Promise.allSettled([
@@ -137,7 +108,29 @@ export default function HomeScreen() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  const refreshHomeData = React.useCallback(async () => {
+    const now = Date.now();
+    if (refreshInProgressRef.current) return;
+    if (now - lastRefreshAtRef.current < 1000) return;
+
+    refreshInProgressRef.current = true;
+    try {
+      await Promise.all([loadProjects(), loadUnreadNotifications()]);
+      lastRefreshAtRef.current = Date.now();
+    } finally {
+      refreshInProgressRef.current = false;
+    }
+  }, [loadProjects, loadUnreadNotifications]);
+
+  // Reload projects when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      refreshHomeData();
+      return undefined;
+    }, [refreshHomeData])
+  );
 
   const filteredProjects = projects.filter((project) => {
     const matchesSearch = project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -154,28 +147,35 @@ export default function HomeScreen() {
         }}
       />
       <View style={[commonStyles.container, styles.container]}>
+        <View style={styles.topBar}>
+          <View style={styles.brandWrap}>
+            <View style={styles.avatarDot} />
+            <Text style={styles.brandText}>Seedup Editorial</Text>
+          </View>
+          <TouchableOpacity 
+            style={styles.notificationButtonTop}
+            onPress={() => router.push('/notifications')}
+          >
+            <IconSymbol name="bell.fill" size={20} color={colors.primary} />
+            {unreadCount > 0 && (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
         <LinearGradient
-          colors={[colors.primary, colors.secondary]}
+          colors={[colors.primary, colors.navySoft]}
           style={styles.header}
         >
           <View style={styles.headerContent}>
             <View style={{ flex: 1 }}>
               <Text style={styles.headerTitle}>Seedup</Text>
               <Text style={styles.headerSubtitle}>
-                Investissez dans l&apos;avenir de la Tunisie
+                {isPorteur ? 'Pilotez vos projets et suivez leur evolution' : 'Investissez dans l&apos;avenir de la Tunisie'}
               </Text>
             </View>
-            <TouchableOpacity 
-              style={styles.notificationButton}
-              onPress={() => router.push('/notifications')}
-            >
-              <IconSymbol name="bell.fill" size={24} color={colors.card} />
-              {unreadCount > 0 && (
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
             <View style={styles.performanceBadge}>
               <IconSymbol name="arrow.up.right" size={16} color={colors.card} />
               <Text style={styles.performanceText}>+24%</Text>
@@ -186,7 +186,7 @@ export default function HomeScreen() {
             <IconSymbol name="magnifyingglass" size={20} color={colors.textSecondary} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Rechercher un projet..."
+              placeholder={isPorteur ? 'Rechercher parmi vos projets...' : 'Rechercher un projet...'}
               placeholderTextColor={colors.textSecondary}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -194,41 +194,53 @@ export default function HomeScreen() {
           </View>
         </LinearGradient>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.categoriesContainer}
-          contentContainerStyle={styles.categoriesContent}
-        >
-          {categories.map((category) => (
-            <TouchableOpacity
-              key={category.id}
-              style={[
-                styles.categoryButton,
-                selectedCategory === category.id && styles.categoryButtonActive,
-              ]}
-              onPress={() => setSelectedCategory(category.id)}
-            >
-              <Text style={styles.categoryIcon}>{category.icon}</Text>
-              <Text
-                style={[
-                  styles.categoryLabel,
-                  selectedCategory === category.id && styles.categoryLabelActive,
-                ]}
-              >
-                {category.label}
-              </Text>
+        {isPorteur ? (
+          <View style={styles.ownerQuickWrap}>
+            <TouchableOpacity style={styles.ownerQuickButton} onPress={() => router.push('/soumettre-projet')}>
+              <IconSymbol name="briefcase.fill" size={18} color={colors.card} />
+              <Text style={styles.ownerQuickButtonText}>Soumettre un projet</Text>
             </TouchableOpacity>
-          ))}
-        </ScrollView>
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.categoriesContainer}
+            contentContainerStyle={styles.categoriesContent}
+          >
+            {categories.map((category) => (
+              <TouchableOpacity
+                key={category.id}
+                style={[
+                  styles.categoryButton,
+                  selectedCategory === category.id && styles.categoryButtonActive,
+                ]}
+                onPress={() => setSelectedCategory(category.id)}
+              >
+                <Text style={styles.categoryIcon}>{category.icon}</Text>
+                <Text
+                  style={[
+                    styles.categoryLabel,
+                    selectedCategory === category.id && styles.categoryLabelActive,
+                  ]}
+                >
+                  {category.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
         <ScrollView
           style={styles.projectsList}
           contentContainerStyle={styles.projectsContent}
           showsVerticalScrollIndicator={false}
         >
+          {isLoading && (
+            <Text style={styles.loadingText}>Actualisation des projets...</Text>
+          )}
           <Text style={styles.sectionTitle}>
-            {filteredProjects.length} projet{filteredProjects.length > 1 ? 's' : ''} disponible{filteredProjects.length > 1 ? 's' : ''}
+            {filteredProjects.length} {isPorteur ? 'projet' : 'projet'}{filteredProjects.length > 1 ? 's' : ''} {isPorteur ? 'a suivre' : 'disponible'}{filteredProjects.length > 1 ? 's' : ''}
           </Text>
           {filteredProjects.map((project) => (
             <ProjectCard
@@ -248,22 +260,55 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: colors.background,
   },
-  header: {
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingBottom: 20,
+  topBar: {
+    paddingTop: Platform.OS === 'ios' ? 56 : 34,
     paddingHorizontal: 16,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brandWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  avatarDot: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: '#BFD4FF',
+  },
+  brandText: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  header: {
+    marginHorizontal: 12,
+    paddingTop: 18,
+    paddingBottom: 18,
+    paddingHorizontal: 16,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: '#2537AB',
+    shadowColor: '#0C1248',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    elevation: 8,
   },
   headerContent: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     alignItems: 'flex-start',
-    marginBottom: 20,
+    marginBottom: 16,
     gap: 12,
   },
   headerTitle: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '800',
     color: colors.card,
     marginBottom: 4,
@@ -273,14 +318,16 @@ const styles = StyleSheet.create({
     color: colors.card,
     opacity: 0.9,
   },
-  notificationButton: {
+  notificationButtonTop: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   notificationBadge: {
     position: 'absolute',
@@ -293,7 +340,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.card,
   },
   notificationBadgeText: {
     color: colors.card,
@@ -303,10 +350,10 @@ const styles = StyleSheet.create({
   performanceBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 999,
     gap: 4,
   },
   performanceText: {
@@ -317,39 +364,61 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 12,
+    backgroundColor: '#ECEFFD',
+    borderRadius: 14,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 13,
     gap: 12,
+    borderWidth: 1,
+    borderColor: '#D5DBF6',
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: '600',
     color: colors.text,
   },
   categoriesContainer: {
-    maxHeight: 60,
+    maxHeight: 64,
+    marginTop: 14,
+  },
+  ownerQuickWrap: {
     marginTop: 16,
+    paddingHorizontal: 16,
+  },
+  ownerQuickButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  ownerQuickButtonText: {
+    color: colors.card,
+    fontSize: 14,
+    fontWeight: '700',
   },
   categoriesContent: {
     paddingHorizontal: 16,
-    gap: 12,
+    gap: 10,
   },
   categoryButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: '#ECEBF3',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 24,
+    borderRadius: 999,
     gap: 8,
-    borderWidth: 2,
-    borderColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#E0E4F0',
   },
   categoryButtonActive: {
     backgroundColor: colors.primary,
-    borderColor: colors.accent,
+    borderColor: colors.primary,
   },
   categoryIcon: {
     fontSize: 20,
@@ -369,10 +438,16 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 120,
   },
+  loadingText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 34,
+    fontWeight: '800',
     color: colors.text,
-    marginBottom: 16,
+    marginBottom: 14,
   },
 });

@@ -52,12 +52,19 @@ export default function OwnerProjectDetailPage() {
   const projectId = String(params.id);
   const queryClient = useQueryClient();
 
+  const toIsoDateTimeOrNull = (value: string) => {
+    if (!value) return null;
+    return new Date(`${value}T00:00:00.000Z`).toISOString();
+  };
+
   const [executionStatus, setExecutionStatus] = useState<'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'BLOCKED'>('NOT_STARTED');
   const [progressPercent, setProgressPercent] = useState<number>(0);
   const [actualStartDate, setActualStartDate] = useState('');
   const [estimatedEndDate, setEstimatedEndDate] = useState('');
   const [internalComment, setInternalComment] = useState('');
   const [createdDraftId, setCreatedDraftId] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const { data: project, isLoading, error } = useQuery<Project>({
     queryKey: ['owner-project-detail', projectId],
@@ -75,29 +82,35 @@ export default function OwnerProjectDetailPage() {
       projectsAPI.createMyProjectProgressDraft(projectId, {
         executionStatus,
         progressPercent,
-        actualStartDate: actualStartDate || null,
-        estimatedEndDate: estimatedEndDate || null,
+        actualStartDate: toIsoDateTimeOrNull(actualStartDate),
+        estimatedEndDate: toIsoDateTimeOrNull(estimatedEndDate),
         internalComment,
       }),
     onSuccess: (result) => {
       setCreatedDraftId(result.id);
-      toast.success('Brouillon d\'avancement sauvegarde');
+      setDraftError(null);
+      toast.success('✓ Brouillon sauvegarde. Cliquez sur "Soumettre" pour valider.');
       queryClient.invalidateQueries({ queryKey: ['owner-project-detail', projectId] });
     },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Impossible de sauvegarder le brouillon');
+    onError: (err: any) => {
+      const errorMsg = err?.response?.data?.error || err?.message || 'Impossible de sauvegarder le brouillon';
+      setDraftError(errorMsg);
+      toast.error(errorMsg);
     },
   });
 
   const submitDraftMutation = useMutation({
     mutationFn: (updateId: string) => projectsAPI.submitMyProjectProgressDraft(projectId, updateId),
     onSuccess: () => {
-      toast.success('Mise a jour soumise a l\'admin pour validation');
+      toast.success('✓ Mise a jour soumise a l\'admin pour validation');
       setCreatedDraftId(null);
+      setSubmitError(null);
       queryClient.invalidateQueries({ queryKey: ['owner-project-detail', projectId] });
     },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Impossible de soumettre la mise a jour');
+    onError: (err: any) => {
+      const errorMsg = err?.response?.data?.error || err?.message || 'Impossible de soumettre la mise a jour';
+      setSubmitError(errorMsg);
+      toast.error(errorMsg);
     },
   });
 
@@ -189,9 +202,24 @@ export default function OwnerProjectDetailPage() {
         <h2 className="text-xl font-semibold mb-4">Suivi d'avancement (apres financement)</h2>
 
         {!canTrackProgress ? (
-          <p className="text-gray-600">Le suivi d'avancement est disponible apres acceptation/financement du projet.</p>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start gap-3">
+            <AlertCircle className="text-blue-600 mt-0.5 flex-shrink-0" size={20} />
+            <div>
+              <p className="text-blue-900 font-medium">Suivi non disponible</p>
+              <p className="text-blue-800 text-sm">Le suivi d'avancement est disponible apres acceptation/financement du projet.</p>
+              <p className="text-blue-700 text-xs mt-1">Statut actuel: <span className="font-semibold">{statusLabel(project.status)}</span></p>
+            </div>
+          </div>
         ) : (
           <>
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 flex items-start gap-3">
+              <CheckCircle2 className="text-green-600 mt-0.5 flex-shrink-0" size={20} />
+              <div className="text-sm">
+                <p className="text-green-900 font-medium">Suivi d'avancement activé</p>
+                <p className="text-green-800">Votre projet est en cours. Mettez a jour sa progression ci-dessous.</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Statut d'execution</label>
@@ -248,23 +276,54 @@ export default function OwnerProjectDetailPage() {
               />
             </div>
 
-            <div className="flex gap-3">
-              <button
-                onClick={() => saveDraftMutation.mutate()}
-                disabled={saveDraftMutation.isPending}
-                className="px-4 py-2 border border-gray-300 rounded-lg font-medium hover:bg-gray-50 disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                {saveDraftMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                Sauvegarder brouillon
-              </button>
-              <button
-                onClick={() => latestDraftId && submitDraftMutation.mutate(latestDraftId)}
-                disabled={!latestDraftId || submitDraftMutation.isPending}
-                className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                {submitDraftMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-                Soumettre a validation admin
-              </button>
+            {draftError && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 flex items-start gap-3">
+                <AlertCircle className="text-red-600 mt-0.5 flex-shrink-0" size={18} />
+                <div>
+                  <p className="text-red-900 font-medium text-sm">Erreur lors de la sauvegarde</p>
+                  <p className="text-red-800 text-sm">{draftError}</p>
+                </div>
+              </div>
+            )}
+
+            {submitError && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 flex items-start gap-3">
+                <AlertCircle className="text-red-600 mt-0.5 flex-shrink-0" size={18} />
+                <div>
+                  <p className="text-red-900 font-medium text-sm">Erreur lors de la soumission</p>
+                  <p className="text-red-800 text-sm">{submitError}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <p className="text-sm font-medium text-gray-700 mb-2">Étape 1: Sauvegarder votre avancement</p>
+                <button
+                  onClick={() => saveDraftMutation.mutate()}
+                  disabled={saveDraftMutation.isPending}
+                  className="px-4 py-2 border border-gray-300 rounded-lg font-medium hover:bg-gray-50 disabled:opacity-50 inline-flex items-center gap-2 transition-all"
+                >
+                  {saveDraftMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                  {saveDraftMutation.isPending ? 'Sauvegarde en cours...' : 'Sauvegarder brouillon'}
+                </button>
+              </div>
+
+              <div>
+                <p className="text-sm font-medium text-gray-700 mb-2">Étape 2: Soumettre pour validation</p>
+                <button
+                  onClick={() => latestDraftId && submitDraftMutation.mutate(latestDraftId)}
+                  disabled={!latestDraftId || submitDraftMutation.isPending}
+                  title={!latestDraftId ? "Sauvegardez d'abord un brouillon" : "Soumettre cette mise a jour pour validation"}
+                  className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 transition-all"
+                >
+                  {submitDraftMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                  {submitDraftMutation.isPending ? 'Soumission en cours...' : 'Soumettre a validation admin'}
+                </button>
+                {!latestDraftId && !createdDraftId && progressUpdates.length === 0 && (
+                  <p className="text-xs text-gray-500 mt-2">Complétez et sauvegardez le formulaire ci-dessus pour activer cette option.</p>
+                )}
+              </div>
             </div>
 
             <div className="mt-6">

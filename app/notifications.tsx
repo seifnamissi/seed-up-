@@ -30,29 +30,22 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useFocusEffect(
     React.useCallback(() => {
-      fetchNotifications();
-
-      const intervalId = setInterval(() => {
-        fetchNotifications();
-      }, 5000);
-
-      return () => {
-        clearInterval(intervalId);
-      };
+      fetchNotifications({ silent: true });
+      return undefined;
     }, [])
   );
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async ({ silent = false }: { silent?: boolean } = {}) => {
     try {
-      setLoading(true);
-      console.log('Fetching notifications from API...');
+      if (!silent) {
+        setLoading(true);
+      }
       
       const response = await api.get('/notifications');
-      console.log('Notifications API response:', response);
       
       if (response && Array.isArray(response)) {
         // Transform backend notifications to app format
@@ -88,17 +81,17 @@ export default function NotificationsScreen() {
           };
         });
         
-        console.log('Transformed notifications:', transformedNotifications);
         setNotifications(transformedNotifications);
       } else {
-        console.log('No notifications from API');
         setNotifications([]);
       }
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
       setNotifications([]);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }
 

@@ -93,12 +93,38 @@ class ApiService {
     return this.client.get(`/projects/${id}`);
   }
 
+  getProjectProgressUpdates(projectId: string) {
+    return this.client.get(`/projects/admin/projects/${projectId}/progress-updates`);
+  }
+
+  publishProjectProgressUpdate(projectId: string, payload: {
+    executionStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'BLOCKED';
+    progressPercent: number;
+    actualStartDate?: string | null;
+    estimatedEndDate?: string | null;
+    internalComment?: string;
+  }) {
+    return this.client.post(`/projects/admin/projects/${projectId}/progress-updates/publish`, payload);
+  }
+
+  approveProgressUpdate(updateId: string) {
+    return this.client.post(`/projects/admin/progress-updates/${updateId}/approve`);
+  }
+
+  rejectProgressUpdate(updateId: string, reason?: string) {
+    return this.client.post(`/projects/admin/progress-updates/${updateId}/reject`, { reason });
+  }
+
   approveProject(id: string) {
     return this.client.post(`/projects/${id}/approve`);
   }
 
   updateProjectStatus(id: string, status: string, force?: boolean) {
     return this.client.patch(`/projects/${id}/status`, { status, force });
+  }
+
+  updateProjectDetails(id: string, payload: any) {
+    return this.client.patch(`/projects/${id}`, payload);
   }
 
   updateProjectImage(id: string, imageFile: File) {
@@ -198,9 +224,34 @@ class ApiService {
     return this.client.post(`/users/${id}/activate`);
   }
 
+  updateUserFinancials(id: string, payload: { balance?: number; pendingBalance?: number; isFrozen?: boolean; currency?: string }) {
+    return this.client.patch(`/users/${id}/financials`, payload);
+  }
+
   // Notifications
   getNotifications(page: number = 1, limit: number = 10) {
     return this.client.get('/notifications', { params: { page, limit } });
+  }
+
+  // Comment Moderation
+  getAdminComments(params?: { projectId?: string; search?: string }) {
+    return this.client.get('/admin/comments', { params });
+  }
+
+  setCommentVisibility(commentId: string, payload: { isVisible: boolean; notifyAuthor?: boolean; reason?: string }) {
+    return this.client.patch(`/admin/comments/${commentId}/visibility`, payload);
+  }
+
+  deleteAdminComment(commentId: string) {
+    return this.client.delete(`/admin/comments/${commentId}`);
+  }
+
+  blockUserComments(userId: string, payload?: { notifyUser?: boolean; reason?: string }) {
+    return this.client.post(`/admin/comments/users/${userId}/block`, payload || {});
+  }
+
+  unblockUserComments(userId: string, payload?: { notifyUser?: boolean }) {
+    return this.client.post(`/admin/comments/users/${userId}/unblock`, payload || {});
   }
 
   createNotification(data: any) {

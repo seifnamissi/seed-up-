@@ -12,27 +12,31 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, commonStyles } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '@/utils/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { signOut } = useAuth();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchUserProfile();
-  }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchUserProfile();
+      return undefined;
+    }, [])
+  );
 
   const fetchUserProfile = async () => {
     try {
       setLoading(true);
-      console.log('Fetching user profile...');
       
       const profileData = await api.get('/users/me');
-      console.log('User profile:', profileData);
 
       if (profileData) {
         const safeAvatar =
@@ -52,6 +56,7 @@ export default function ProfileScreen() {
           totalGains: parseFloat(profileData.totalGains) || 0,
           totalInvested: parseFloat(profileData.totalInvested) || 0,
           activeProjects: profileData.activeProjects || 0,
+          roles: Array.isArray(profileData.roles) ? profileData.roles : [],
         });
       }
     } catch (error) {
@@ -92,6 +97,7 @@ export default function ProfileScreen() {
   const totalInvested = profile?.totalInvested || 0;
   const totalGains = profile?.totalGains || 0;
   const performancePercent = totalInvested > 0 ? (totalGains / totalInvested) * 100 : 0;
+  const isOwnerAccount = Array.isArray(profile?.roles) && profile.roles.includes('PORTEUR');
 
   const handleLogout = () => {
     Alert.alert(
@@ -102,9 +108,14 @@ export default function ProfileScreen() {
         {
           text: 'Déconnexion',
           style: 'destructive',
-          onPress: () => {
-            console.log('User logged out');
-            Alert.alert('Déconnecté', 'Vous avez été déconnecté avec succès');
+          onPress: async () => {
+            try {
+              await signOut();
+              router.replace('/(auth)/login');
+            } catch (error) {
+              console.error('Logout failed:', error);
+              Alert.alert('Erreur', 'Impossible de vous déconnecter pour le moment');
+            }
           },
         },
       ]
@@ -231,30 +242,32 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <View style={styles.performanceCard}>
-            <View style={styles.performanceHeader}>
-              <Text style={styles.performanceTitle}>Performance globale</Text>
-              <View style={styles.performanceBadge}>
-                <IconSymbol name="arrow.up.right" size={16} color={colors.success} />
-                <Text style={[styles.performancePercent, { color: colors.success }]}>
-                  +{performancePercent.toFixed(1)}%
-                </Text>
+          {!isOwnerAccount && (
+            <View style={styles.performanceCard}>
+              <View style={styles.performanceHeader}>
+                <Text style={styles.performanceTitle}>Performance globale</Text>
+                <View style={styles.performanceBadge}>
+                  <IconSymbol name="arrow.up.right" size={16} color={colors.success} />
+                  <Text style={[styles.performancePercent, { color: colors.success }]}>
+                    +{performancePercent.toFixed(1)}%
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.performanceBar}>
+                <View
+                  style={[
+                    styles.performanceFill,
+                    {
+                      width: `${Math.min(
+                        performancePercent * 2,
+                        100
+                      )}%`,
+                    },
+                  ]}
+                />
               </View>
             </View>
-            <View style={styles.performanceBar}>
-              <View
-                style={[
-                  styles.performanceFill,
-                  {
-                    width: `${Math.min(
-                      performancePercent * 2,
-                      100
-                    )}%`,
-                  },
-                ]}
-              />
-            </View>
-          </View>
+          )}
 
           <View style={styles.menuSection}>
             <Text style={styles.sectionTitle}>Actions</Text>

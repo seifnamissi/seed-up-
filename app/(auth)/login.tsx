@@ -24,7 +24,7 @@ export default function Login() {
 
         try {
             setLoading(true);
-            await signInWithEmailAction(email.trim(), password);
+            await signInWithEmailAction(email.trim().toLowerCase(), password);
             if (!pendingTwoFactorChallenge) {
                 setPassword('');
             }

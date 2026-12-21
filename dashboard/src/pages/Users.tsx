@@ -14,6 +14,13 @@ export const UsersManagementPage = () => {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'suspend' | 'activate' | null>(null);
+  const [financialError, setFinancialError] = useState('');
+  const [financialForm, setFinancialForm] = useState({
+    balance: '',
+    pendingBalance: '',
+    currency: 'TND',
+    isFrozen: false,
+  });
   const queryClient = useQueryClient();
 
   const { data: usersList, isLoading, isError, error } = useQuery({
@@ -56,6 +63,60 @@ export const UsersManagementPage = () => {
       alert(error?.response?.data?.error || error?.message || 'Failed to activate user');
     },
   });
+
+  const updateFinancialsMutation = useMutation({
+    mutationFn: (payload: { id: string; balance: number; pendingBalance: number; currency: string; isFrozen: boolean }) =>
+      api.updateUserFinancials(payload.id, {
+        balance: payload.balance,
+        pendingBalance: payload.pendingBalance,
+        currency: payload.currency,
+        isFrozen: payload.isFrozen,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setFinancialError('');
+    },
+    onError: (error: any) => {
+      setFinancialError(error?.response?.data?.error || error?.message || 'Failed to update user financials');
+    },
+  });
+
+  const openUserModal = (user: any) => {
+    const wallet = walletMap.get(user.id);
+    setSelectedUser(user);
+    setFinancialForm({
+      balance: String(wallet?.balance ?? 0),
+      pendingBalance: String(wallet?.pendingBalance ?? 0),
+      currency: wallet?.currency || 'TND',
+      isFrozen: Boolean(wallet?.isFrozen),
+    });
+    setFinancialError('');
+    setIsModalOpen(true);
+  };
+
+  const handleSaveFinancials = () => {
+    if (!selectedUser) return;
+
+    const balance = Number(financialForm.balance);
+    const pendingBalance = Number(financialForm.pendingBalance);
+    if (!Number.isFinite(balance) || balance < 0) {
+      setFinancialError('Balance invalide');
+      return;
+    }
+    if (!Number.isFinite(pendingBalance) || pendingBalance < 0) {
+      setFinancialError('Pending balance invalide');
+      return;
+    }
+
+    updateFinancialsMutation.mutate({
+      id: selectedUser.id,
+      balance,
+      pendingBalance,
+      currency: (financialForm.currency || 'TND').toUpperCase(),
+      isFrozen: financialForm.isFrozen,
+    });
+  };
 
   const columns = [
     {
@@ -101,10 +162,7 @@ export const UsersManagementPage = () => {
       cell: (_value: any, row: any) => (
         <button
           className="action-link"
-          onClick={() => {
-            setSelectedUser(row);
-            setIsModalOpen(true);
-          }}
+          onClick={() => openUserModal(row)}
         >
           <Eye size={16} /> Manage
         </button>
@@ -154,6 +212,73 @@ export const UsersManagementPage = () => {
               <p><strong>KYC Status:</strong> <Badge status={selectedUser.kycStatus}>{selectedUser.kycStatus}</Badge></p>
               <p><strong>Roles:</strong> {selectedUser.roles?.join(', ')}</p>
               <p><strong>Joined:</strong> {formatDate(selectedUser.createdAt)}</p>
+            </div>
+
+            <div className="modal-section">
+              <h3>Financial Management</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 600 }}>Balance</label>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={financialForm.balance}
+                    onChange={(e) => setFinancialForm((prev) => ({ ...prev, balance: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 600 }}>Pending Balance</label>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={financialForm.pendingBalance}
+                    onChange={(e) => setFinancialForm((prev) => ({ ...prev, pendingBalance: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '10px' }}>
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 600 }}>Currency</label>
+                  <input
+                    className="form-input"
+                    type="text"
+                    maxLength={3}
+                    value={financialForm.currency}
+                    onChange={(e) => setFinancialForm((prev) => ({ ...prev, currency: e.target.value.toUpperCase() }))}
+                  />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'end' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
+                    <input
+                      type="checkbox"
+                      checked={financialForm.isFrozen}
+                      onChange={(e) => setFinancialForm((prev) => ({ ...prev, isFrozen: e.target.checked }))}
+                    />
+                    Wallet frozen
+                  </label>
+                </div>
+              </div>
+
+              {financialError && (
+                <div className="alert-banner alert-banner--error" style={{ marginTop: '10px', marginBottom: 0 }}>
+                  {financialError}
+                </div>
+              )}
+
+              <div style={{ marginTop: '12px' }}>
+                <Button
+                  variant="primary"
+                  onClick={handleSaveFinancials}
+                  loading={updateFinancialsMutation.isPending}
+                >
+                  Save financial changes
+                </Button>
+              </div>
             </div>
 
             <div className="modal-actions">

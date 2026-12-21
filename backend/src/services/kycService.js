@@ -1,4 +1,5 @@
 const { prisma } = require('../prisma/client');
+const notificationService = require('./notificationService');
 
 async function submitKyc({ userId, documents }) {
   const kyc = await prisma.kycProfile.upsert({
@@ -70,6 +71,18 @@ async function rejectKyc(userId, adminId, reason) {
       targetId: userId,
       details: { status: 'REJECTED', reason },
     },
+  });
+
+  const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+  const message = trimmedReason
+    ? `Votre verification KYC a ete rejetee. Motif: ${trimmedReason}`
+    : 'Votre verification KYC a ete rejetee. Veuillez mettre a jour vos documents et reessayer.';
+
+  await notificationService.createNotification({
+    userId,
+    type: 'IN_APP',
+    title: 'KYC rejete',
+    message,
   });
 
   return profile;

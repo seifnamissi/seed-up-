@@ -1,6 +1,6 @@
 import { useAuthStore } from '@contexts/authStore';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, LogOut, Settings, Home, FileText, Users, Wallet, TrendingUp, AlertCircle, BarChart3, Bell, Archive, Shield } from 'lucide-react';
+import { Menu, LogOut, Home, FileText, Users, Wallet, TrendingUp, AlertCircle, BarChart3, Bell, Archive, Shield, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import '../styles/sidebar.css';
 
@@ -26,30 +26,31 @@ export const Sidebar = () => {
 
   const menuSections = [
     {
-      title: 'Overview',
+      title: 'Vue generale',
       items: [
-        { icon: Home, label: 'Dashboard', path: '/', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'] },
-        { icon: BarChart3, label: 'Reports', path: '/reports', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL', 'ADMIN_COMPLIANCE'] },
+        { icon: Home, label: 'Tableau de bord', path: '/', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'] },
+        { icon: BarChart3, label: 'Rapports', path: '/reports', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL', 'ADMIN_COMPLIANCE'] },
       ],
     },
     {
       title: 'Operations',
       items: [
-        { icon: FileText, label: 'Projects', path: '/projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
-        { icon: FileText, label: 'Special Projects', path: '/special-projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
-        { icon: AlertCircle, label: 'Pending Projects', path: '/pending-projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
-        { icon: Archive, label: 'Project History', path: '/project-history', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
-        { icon: TrendingUp, label: 'Investments', path: '/investments', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL'] },
-        { icon: Wallet, label: 'Wallets', path: '/wallets', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL'] },
-        { icon: AlertCircle, label: 'KYC Management', path: '/kyc', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: FileText, label: 'Projets', path: '/projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: FileText, label: 'Projets speciaux', path: '/special-projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: AlertCircle, label: 'Projets en attente', path: '/pending-projects', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: Archive, label: 'Historique projets', path: '/project-history', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: TrendingUp, label: 'Investissements', path: '/investments', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL'] },
+        { icon: Wallet, label: 'Portefeuilles', path: '/wallets', roles: ['ADMIN_SUPER', 'ADMIN_FINANCIAL'] },
+        { icon: AlertCircle, label: 'Gestion KYC', path: '/kyc', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE'] },
+        { icon: MessageSquare, label: 'Moderation commentaires', path: '/project-comments', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'] },
         { icon: Bell, label: 'Notifications', path: '/notifications', roles: ['ADMIN_SUPER'] },
       ],
     },
     {
-      title: 'Governance',
+      title: 'Gouvernance',
       items: [
-        { icon: Users, label: 'Users', path: '/users', roles: ['ADMIN_SUPER'] },
-        { icon: Shield, label: 'Admin Action Logs', path: '/audit-logs', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'] },
+        { icon: Users, label: 'Utilisateurs', path: '/users', roles: ['ADMIN_SUPER'] },
+        { icon: Shield, label: 'Journaux admin', path: '/audit-logs', roles: ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'] },
       ],
     },
   ];
@@ -94,9 +95,9 @@ export const Sidebar = () => {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="logout-btn" onClick={handleLogout} title="Logout">
+        <button className="logout-btn" onClick={handleLogout} title="Deconnexion">
           <LogOut size={20} />
-          {isOpen && <span>Logout</span>}
+          {isOpen && <span>Deconnexion</span>}
         </button>
       </div>
     </div>

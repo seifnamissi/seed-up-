@@ -25,8 +25,17 @@ interface InvestmentModalProps {
 
 type Step = 'amount' | 'confirmation' | 'success';
 
-const QUICK_AMOUNTS = [1000, 5000, 10000, 25000, 50000];
+const MAX_INVESTOR_AMOUNT = 10000;
+const QUICK_AMOUNTS = [1000, 5000, 10000];
 const COMMISSION_RATE = 0.05; // 5%
+
+const formatTnd = (value: number) =>
+  new Intl.NumberFormat('fr-TN', {
+    style: 'currency',
+    currency: 'TND',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 
 export function InvestmentModal({
   project,
@@ -69,10 +78,13 @@ export function InvestmentModal({
   });
 
   const handleContinue = () => {
-    if (!amount || investmentAmount < project.minInvestment) {
-      toast.error(
-        `L'investissement minimum est ${project.minInvestment.toLocaleString('fr-FR')}€`
-      );
+    if (!amount || investmentAmount < project.minimumInvestment) {
+      toast.error(`L'investissement minimum est ${formatTnd(project.minimumInvestment)}`);
+      return;
+    }
+
+    if (investmentAmount > MAX_INVESTOR_AMOUNT) {
+      toast.error(`Le montant maximum par investisseur est ${formatTnd(MAX_INVESTOR_AMOUNT)}`);
       return;
     }
 
@@ -138,14 +150,14 @@ export function InvestmentModal({
                       placeholder="Entrez un montant"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      min={project.minInvestment}
-                      className="w-full px-4 py-3 pl-8 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                      min={project.minimumInvestment}
+                      max={MAX_INVESTOR_AMOUNT}
+                      className="w-full px-4 py-3 pr-14 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                     />
-                    <span className="absolute left-3 top-3 text-gray-500">€</span>
+                    <span className="absolute right-3 top-3 text-xs font-semibold text-gray-500">TND</span>
                   </div>
-                  <p className="text-xs text-gray-600 mt-1">
-                    Minimum: {project.minInvestment.toLocaleString('fr-FR')}€
-                  </p>
+                  <p className="text-xs text-gray-600 mt-1">Minimum: {formatTnd(project.minimumInvestment)}</p>
+                  <p className="text-xs text-gray-600">Maximum par investisseur: {formatTnd(MAX_INVESTOR_AMOUNT)}</p>
                 </div>
 
                 {/* Quick Amount Buttons */}
@@ -185,19 +197,19 @@ export function InvestmentModal({
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-700">Investissement</span>
                         <span className="font-semibold">
-                          {investmentAmount.toLocaleString('fr-FR')}€
+                          {formatTnd(investmentAmount)}
                         </span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-700">Commission (5%)</span>
                         <span className="font-semibold">
-                          {commission.toLocaleString('fr-FR')}€
+                          {formatTnd(commission)}
                         </span>
                       </div>
                       <div className="border-t pt-2 flex justify-between">
                         <span className="font-semibold">Total requis</span>
                         <span className="font-bold text-lg">
-                          {totalRequired.toLocaleString('fr-FR')}€
+                          {formatTnd(totalRequired)}
                         </span>
                       </div>
 
@@ -214,7 +226,7 @@ export function InvestmentModal({
                                 : 'text-green-600'
                             }`}
                           >
-                            {walletBalance.toLocaleString('fr-FR')}€
+                            {formatTnd(walletBalance)}
                           </span>
                         </div>
                       </div>
@@ -228,7 +240,7 @@ export function InvestmentModal({
                           <p className="text-xs text-red-800">
                             Solde insuffisant. Il manque{' '}
                             <strong>
-                              {(totalRequired - walletBalance).toLocaleString('fr-FR')}€
+                              {formatTnd(totalRequired - walletBalance)}
                             </strong>
                             .
                           </p>
@@ -250,13 +262,12 @@ export function InvestmentModal({
                       <span className="font-semibold">Retour estimé</span>
                     </div>
                     <div className="text-2xl font-bold text-green-700">
-                      {(
+                      {formatTnd(
                         investmentAmount *
-                        (1 +
-                          ((project.interestRate || 0) / 100) *
-                            (project.durationMonths / 12))
-                      ).toLocaleString('fr-FR')}
-                      €
+                          (1 +
+                            ((project.interestRate || 0) / 100) *
+                              ((project.durationMonths || 0) / 12))
+                      )}
                     </div>
                     <p className="text-xs text-green-600 mt-1">
                       Après {project.durationMonths} mois à {(project.interestRate || 0).toFixed(2)}%
@@ -274,7 +285,7 @@ export function InvestmentModal({
                   </button>
                   <button
                     onClick={handleContinue}
-                    disabled={!amount || investmentAmount < project.minInvestment}
+                    disabled={!amount || investmentAmount < project.minimumInvestment || investmentAmount > MAX_INVESTOR_AMOUNT}
                     className="flex-1 px-4 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Continuer
@@ -311,7 +322,7 @@ export function InvestmentModal({
                     <div className="border-t pt-2 flex justify-between">
                       <span className="font-semibold">Montant</span>
                       <span className="font-bold text-lg text-primary">
-                        {investmentAmount.toLocaleString('fr-FR')}€
+                        {formatTnd(investmentAmount)}
                       </span>
                     </div>
                   </div>
@@ -385,7 +396,7 @@ export function InvestmentModal({
                 </h3>
                 <p className="text-gray-600 mb-4">
                   Votre investissement de{' '}
-                  <strong>{investmentAmount.toLocaleString('fr-FR')}€</strong>{' '}
+                  <strong>{formatTnd(investmentAmount)}</strong>{' '}
                   a été confirmé avec succès.
                 </p>
                 <p className="text-sm text-gray-500">

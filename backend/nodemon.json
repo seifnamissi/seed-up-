@@ -1,0 +1,13 @@
+{
+  "watch": ["src", "prisma/schema.prisma", ".env"],
+  "ext": "js,mjs,json,prisma",
+  "ignore": [
+    "uploads/**",
+    "node_modules/**",
+    "../dashboard/**",
+    "../web/**",
+    "../app/**",
+    "../public/**"
+  ],
+  "delay": "250"
+}

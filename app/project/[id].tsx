@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -27,23 +27,7 @@ import { RiskIndicator } from '@/components/RiskIndicator';
 
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams();
-  
-  // Debug: Log the raw route parameter immediately
-  console.log('=== PROJECT DETAIL SCREEN ===');
-  console.log('Raw id param:', id);
-  console.log('Raw id type:', typeof id);
-  console.log('Raw id isArray:', Array.isArray(id));
-  if (Array.isArray(id)) {
-    console.log('Array id[0]:', id[0]);
-    console.log('Array id length:', id.length);
-  } else if (id) {
-    console.log('String id length:', id.length);
-  }
-  
   const idStr = Array.isArray(id) ? id[0] : id;
-  console.log('Extracted idStr:', idStr);
-  console.log('idStr length:', idStr ? idStr.length : 'undefined');
-  console.log('=== END DEBUG ===');
   
   const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(false);
@@ -58,25 +42,16 @@ export default function ProjectDetailScreen() {
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const { user } = useAuth();
 
-  // Log the ID extraction for debugging
-  useEffect(() => {
-    console.log('Route param id:', id);
-    console.log('Extracted idStr:', idStr);
-    if (!idStr || typeof idStr !== 'string' || idStr.length < 10) {
-      console.error('Invalid project ID:', idStr);
-      setError('ID projet invalide');
-      setLoading(false);
-      return;
-    }
-    fetchProjectDetails();
-  }, [idStr]);
-
   // Reload project when screen comes into focus
   useFocusEffect(
     React.useCallback(() => {
       if (idStr && typeof idStr === 'string' && idStr.length >= 10) {
         fetchProjectDetails();
+      } else {
+        setError('ID projet invalide');
+        setLoading(false);
       }
+      return undefined;
     }, [idStr])
   );
 
@@ -100,8 +75,6 @@ export default function ProjectDetailScreen() {
         return;
       }
       
-      console.log('Fetching project details for id:', idStr, 'length:', idStr.length);
-      
       // Fetch both project details and user's likes
       const [projectData, likesData] = await Promise.allSettled([
         api.get(`/projects/${idStr}`, { skipAuth: true }),
@@ -114,9 +87,6 @@ export default function ProjectDetailScreen() {
         ? likedProjects.map((p: any) => p.id) 
         : [];
       
-      console.log('Project data received:', data);
-      console.log('User liked projects:', likedProjectIds);
-      
       if (data) {
         // Convert relative image URL to absolute URL
         if (data.imageUrl && !data.imageUrl.startsWith('http')) {
@@ -125,7 +95,6 @@ export default function ProjectDetailScreen() {
         setProject(data);
         // Set initial favorite state from user's liked projects
         const isProjectLiked = likedProjectIds.includes(data.id) || data.isLiked || false;
-        console.log('Is project liked:', isProjectLiked);
         setIsFavorite(isProjectLiked);
       } else {
         setError('Projet non trouvé');
@@ -171,6 +140,9 @@ export default function ProjectDetailScreen() {
   }
 
   const progress = (project.amountCollected / project.fundingTarget) * 100;
+  const publishedProgressUpdates = Array.isArray(project?.progressUpdates)
+    ? project.progressUpdates.filter((update: any) => update.workflowStatus === 'APPROVED')
+    : [];
   
   // Calculate daysLeft based on available date fields
   let daysLeft = 0;
@@ -408,6 +380,39 @@ export default function ProjectDetailScreen() {
               <Text style={styles.sectionTitle}>Description</Text>
               <Text style={styles.description}>{project.description}</Text>
             </View>
+
+            {publishedProgressUpdates.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Avancement du projet</Text>
+                {publishedProgressUpdates.map((update: any) => (
+                  <View key={update.id} style={styles.progressUpdateCard}>
+                    <View style={styles.progressUpdateHeader}>
+                      <Text style={styles.progressUpdateDate}>
+                        Publié le {new Date(update.createdAt).toLocaleDateString('fr-FR')}
+                      </Text>
+                      <Text style={styles.progressUpdatePercent}>{update.progressPercent}%</Text>
+                    </View>
+
+                    <View style={styles.progressUpdateBar}>
+                      <View
+                        style={[
+                          styles.progressUpdateBarFill,
+                          { width: `${Math.max(0, Math.min(100, Number(update.progressPercent) || 0))}%` },
+                        ]}
+                      />
+                    </View>
+
+                    <Text style={styles.progressUpdateStatus}>
+                      Statut: {String(update.executionStatus || 'NOT_STARTED')}
+                    </Text>
+
+                    {update.internalComment ? (
+                      <Text style={styles.progressUpdateComment}>{update.internalComment}</Text>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            )}
 
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Porteur de projet</Text>
@@ -755,6 +760,54 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     fontWeight: '600',
+  },
+  progressUpdateCard: {
+    backgroundColor: '#ECFDF3',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+  },
+  progressUpdateHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  progressUpdateDate: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  progressUpdatePercent: {
+    fontSize: 14,
+    color: '#166534',
+    fontWeight: '700',
+  },
+  progressUpdateBar: {
+    width: '100%',
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#DCFCE7',
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressUpdateBarFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#16A34A',
+  },
+  progressUpdateStatus: {
+    fontSize: 13,
+    color: colors.text,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  progressUpdateComment: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 20,
   },
   ownerCard: {
     flexDirection: 'row',

@@ -17,6 +17,7 @@ model User {
   twoFactorEnabled Boolean      @default(false)
   twoFactorSecret String?
   twoFactorTempSecret String?
+  isCommentBlocked Boolean      @default(false)
   accountStatus AccountStatus    @default(ACTIVE)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -25,11 +26,26 @@ model User {
   kycProfile    KycProfile?
   notifications Notification[]
   projects      Project[]
+  projectComments ProjectComment[]
   projectLikes  ProjectLike[]
   rateBids      ProjectRateBid[]
   subscriptions Subscription[]
+  deletionRequests AccountDeletionRequest[]
   roles         UserRole[]
   wallet        Wallet?
+}
+
+model AccountDeletionRequest {
+  id           String                       @id @default(uuid()) @db.Uuid
+  userId       String                       @db.Uuid
+  status       AccountDeletionRequestStatus @default(PENDING)
+  reason       String?
+  requestedAt  DateTime                     @default(now())
+  processedAt  DateTime?
+  processedBy  String?                      @db.Uuid
+  adminComment String?
+  userSnapshot Json?
+  user         User                         @relation(fields: [userId], references: [id])
 }
 
 model UserRole {
@@ -95,6 +111,39 @@ model Project {
   documents         ProjectDocument[]
   likes             ProjectLike[]
   rateBids          ProjectRateBid[]
+  rewards           ProjectReward[]
+  comments          ProjectComment[]
+  score             ProjectScore?
+}
+
+model ProjectScore {
+  id            String              @id @default(uuid()) @db.Uuid
+  projectId     String              @unique @db.Uuid
+  score         Decimal             @db.Decimal(5, 2)
+  solvencyScore Decimal?            @db.Decimal(12, 4)
+  capacityScore Decimal?            @db.Decimal(12, 4)
+  entity_type   FinancialEntityType @default(PERSONNE_MORALE)
+  ca_n_1                 Decimal? @db.Decimal(14, 2)
+  ca_dernier_trimestre   Decimal? @db.Decimal(14, 2)
+  dettes_contractees     Decimal? @db.Decimal(14, 2)
+  fonds_propres_totaux   Decimal? @db.Decimal(14, 2)
+  marge_brute            Decimal? @db.Decimal(7, 4)
+  marge_nette            Decimal? @db.Decimal(7, 4)
+  compte_client          Decimal? @db.Decimal(14, 2)
+  stocks                 Decimal? @db.Decimal(14, 2)
+  dettes_fournisseurs    Decimal? @db.Decimal(14, 2)
+  immobilisations_nettes Decimal? @db.Decimal(14, 2)
+  resultat_net           Decimal? @db.Decimal(14, 2)
+  nb_salaries            Int?
+  frais_personnel        Decimal? @db.Decimal(14, 2)
+  total_bilan            Decimal? @db.Decimal(14, 2)
+  tresorerie_nette       Decimal? @db.Decimal(14, 2)
+  dettes_financieres     Decimal? @db.Decimal(14, 2)
+  verdict       ProjectScoreVerdict
+  logs          Json?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  project       Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model ProjectRateBid {
@@ -164,6 +213,7 @@ model Investment {
   id                 String              @id @default(uuid()) @db.Uuid
   investorId         String              @db.Uuid
   projectId          String              @db.Uuid
+  rewardId           String?             @db.Uuid
   amount             Decimal             @db.Decimal(14, 2)
   expectedReturn     Decimal?            @db.Decimal(14, 2)
   status             InvestmentStatus    @default(PENDING)
@@ -172,7 +222,44 @@ model Investment {
   updatedAt          DateTime            @updatedAt
   investor           User                @relation(fields: [investorId], references: [id])
   project            Project             @relation(fields: [projectId], references: [id])
+  reward             ProjectReward?      @relation(fields: [rewardId], references: [id])
   repaymentSchedules RepaymentSchedule[]
+}
+
+model ProjectReward {
+  id            String       @id @default(uuid()) @db.Uuid
+  projectId     String       @db.Uuid
+  title         String
+  description   String
+  minimumAmount Decimal      @db.Decimal(14, 2)
+  stock         Int?
+  claimedCount  Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  investments   Investment[]
+
+  @@index([projectId])
+  @@index([projectId, minimumAmount])
+}
+
+model ProjectComment {
+  id              String           @id @default(uuid()) @db.Uuid
+  projectId       String           @db.Uuid
+  authorId        String           @db.Uuid
+  content         String
+  isVisible       Boolean          @default(true)
+  parentCommentId String?          @db.Uuid
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author          User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentComment   ProjectComment?  @relation("ProjectCommentReplies", fields: [parentCommentId], references: [id], onDelete: SetNull)
+  replies         ProjectComment[] @relation("ProjectCommentReplies")
+
+  @@index([projectId, createdAt])
+  @@index([authorId])
+  @@index([parentCommentId])
 }
 
 model RepaymentSchedule {
@@ -239,6 +326,13 @@ enum Role {
 enum AccountStatus {
   ACTIVE
   SUSPENDED
+  DELETED
+}
+
+enum AccountDeletionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum KYCStatus {
@@ -304,6 +398,8 @@ enum AdminActionType {
   KYC_REJECT
   PROJECT_APPROVE
   PROJECT_REJECT
+  ACCOUNT_DELETE_APPROVE
+  ACCOUNT_DELETE_REJECT
   DISBURSE_FUNDS
   FREEZE_WALLET
   UNFREEZE_WALLET
@@ -324,6 +420,17 @@ enum ProjectDocumentType {
   LICENSES
   GUARANTEES
   OTHER
+}
+
+enum ProjectScoreVerdict {
+  ELIMINATED
+  RISKY
+  ELIGIBLE
+}
+
+enum FinancialEntityType {
+  PERSONNE_PHYSIQUE
+  PERSONNE_MORALE
 }
 
 enum SubscriptionStatus {

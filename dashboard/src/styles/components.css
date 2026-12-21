@@ -108,9 +108,440 @@
   border: 1px solid #fde68a;
 }
 
+.admin-progress-card {
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  padding: 16px;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+}
+
+.admin-progress-card__header {
+  margin-bottom: 14px;
+}
+
+.admin-progress-card__header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+  border: 0;
+  padding: 0;
+}
+
+.admin-progress-card__header p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.admin-progress-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-progress-grid--dates {
+  grid-template-columns: 1fr 1fr;
+}
+
+.admin-progress-field {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-progress-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.admin-progress-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.input-field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-gray-300);
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--color-gray-800);
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.input-field::placeholder {
+  color: var(--color-gray-400);
+}
+
+textarea.input-field {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.project-progress-modal {
+  display: grid;
+  gap: 14px;
+}
+
+.project-progress-owner-card {
+  border: 1px solid var(--color-gray-200);
+  border-radius: 12px;
+  padding: 14px;
+  background: #ffffff;
+}
+
+.project-progress-owner-card h3 {
+  margin-bottom: 12px;
+}
+
+.project-progress-owner-meta {
+  display: grid;
+  gap: 8px;
+}
+
+.project-progress-owner-meta p {
+  margin: 0;
+  color: var(--color-gray-700);
+}
+
+.project-progress-loading {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #dbeafe;
+  background: #eff6ff;
+  color: #1e40af;
+  font-weight: 600;
+  margin: 0;
+}
+
+.project-progress-empty-state {
+  margin-bottom: 0;
+}
+
+.project-progress-history {
+  display: grid;
+  gap: 12px;
+}
+
+.project-progress-history-card {
+  border: 1px solid var(--color-gray-200);
+  border-radius: 12px;
+  padding: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.project-progress-history-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.08);
+}
+
+.project-progress-history-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.project-progress-history-header p {
+  margin: 0;
+}
+
+.project-progress-history-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.project-progress-history-bar-wrap {
+  margin-top: 4px;
+}
+
+.project-progress-history-bar {
+  margin-bottom: 8px;
+}
+
+.project-progress-history-fill {
+  background: linear-gradient(90deg, #2563eb 0%, #06b6d4 100%);
+}
+
+.project-progress-history-bar-wrap p {
+  margin: 0;
+  color: var(--color-gray-700);
+}
+
+.project-progress-history-meta {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.project-progress-history-meta p {
+  margin: 0;
+}
+
+.project-progress-history-reject {
+  color: #991b1b;
+}
+
+.project-progress-comment-wrap {
+  margin-top: 10px;
+}
+
+.project-progress-comment-title {
+  margin: 0 0 6px;
+}
+
+.project-progress-comment-box {
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--color-gray-700);
+}
+
+.project-progress-review-actions-wrap {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.project-progress-review-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.reports-health {
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+}
+
+.reports-health__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reports-health__label {
+  margin: 0;
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.reports-health h2 {
+  margin: 2px 0 0;
+  font-size: 24px;
+  color: #111827;
+}
+
+.reports-health p {
+  margin: 0;
+  color: #334155;
+}
+
+.reports-health--good {
+  border-color: #bbf7d0;
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+}
+
+.reports-health--warning {
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+}
+
+.reports-health--critical {
+  border-color: #fecaca;
+  background: linear-gradient(180deg, #fef2f2 0%, #ffffff 100%);
+}
+
+.reports-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.reports-toolbar {
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.reports-toolbar__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.reports-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.reports-wide-card {
+  margin-bottom: 20px;
+}
+
+.reports-kpi-list {
+  display: grid;
+  gap: 12px;
+}
+
+.reports-kpi-list div {
+  border: 1px solid var(--color-gray-200);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.reports-kpi-list span {
+  color: var(--color-gray-600);
+  font-size: 13px;
+}
+
+.reports-kpi-list strong {
+  color: var(--color-gray-900);
+  font-size: 14px;
+  text-align: right;
+}
+
+.reports-insights {
+  display: grid;
+  gap: 10px;
+}
+
+.reports-insight {
+  border-radius: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-gray-200);
+  background: #fff;
+}
+
+.reports-insight__title {
+  margin: 0 0 5px;
+  font-weight: 700;
+}
+
+.reports-insight p {
+  margin: 0;
+}
+
+.reports-insight--critical {
+  border-color: #fecaca;
+  background: #fff7f7;
+}
+
+.reports-insight--critical .reports-insight__title {
+  color: #991b1b;
+}
+
+.reports-insight--warning {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.reports-insight--warning .reports-insight__title {
+  color: #92400e;
+}
+
+.reports-insight--good {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.reports-insight--good .reports-insight__title {
+  color: #166534;
+}
+
+.reports-top-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.reports-top-actions__row {
+  border: 1px solid var(--color-gray-200);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.reports-footnote {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
 @media (max-width: 768px) {
   .modal-grid {
     grid-template-columns: 1fr;
+  }
+
+  .reports-health {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reports-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reports-layout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-kpi-list div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-progress-grid--dates {
+    grid-template-columns: 1fr;
+  }
+
+  .project-progress-history-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .project-progress-review-actions {
+    flex-direction: column;
   }
 
   .modal-actions {

@@ -1,16 +1,31 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { adminAPI } from '@/lib/api';
-import { DashboardStats } from '@/types';
+import { adminAPI, projectsAPI } from '@/lib/api';
+import { AdminProgressUpdate, DashboardStats } from '@/types';
 import { formatCurrency, formatNumber } from '@/lib/utils/helpers';
-import { Users, Briefcase, TrendingUp, AlertCircle, CheckCircle, Wallet as WalletIcon } from 'lucide-react';
+import { Users, Briefcase, TrendingUp, AlertCircle, CheckCircle, Wallet as WalletIcon, UserX, MessageSquareText, FileText } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useQuery<{ data: DashboardStats }>({
     queryKey: ['admin-stats'],
     queryFn: () => adminAPI.getDashboardStats(),
+  });
+
+  const { data: submittedProgressUpdates = [] } = useQuery<AdminProgressUpdate[]>({
+    queryKey: ['admin-submitted-progress-updates-dashboard'],
+    queryFn: () => projectsAPI.getSubmittedProgressUpdatesForAdmin(),
+  });
+
+  const { data: accountDeletionRequests = [] } = useQuery({
+    queryKey: ['admin-account-deletion-requests-dashboard'],
+    queryFn: () => adminAPI.getAccountDeletionRequests('PENDING'),
+  });
+
+  const { data: comments = [] } = useQuery({
+    queryKey: ['admin-comments-dashboard'],
+    queryFn: () => adminAPI.getProjectComments(),
   });
 
   const summary: DashboardStats = stats?.data || {
@@ -68,6 +83,27 @@ export default function AdminDashboard() {
       color: 'text-purple-600 bg-purple-50',
       href: '/admin/reports',
     },
+    {
+      label: 'Avancements à valider',
+      value: submittedProgressUpdates.length,
+      icon: <FileText size={24} />,
+      color: 'text-blue-600 bg-blue-50',
+      href: '/admin/progress-updates',
+    },
+    {
+      label: 'Commentaires à modérer',
+      value: comments.length,
+      icon: <MessageSquareText size={24} />,
+      color: 'text-cyan-600 bg-cyan-50',
+      href: '/admin/comments',
+    },
+    {
+      label: 'Suppressions compte en attente',
+      value: accountDeletionRequests.length,
+      icon: <UserX size={24} />,
+      color: 'text-red-600 bg-red-50',
+      href: '/admin/account-deletion-requests',
+    },
   ];
 
   if (isLoading) {
@@ -116,6 +152,10 @@ export default function AdminDashboard() {
               <div className="font-medium">Vérifier des KYC</div>
               <div className="text-sm text-gray-600">{summary.pendingKyc || 0} vérifications en attente</div>
             </Link>
+            <Link href="/admin/comments" className="block p-3 hover:bg-gray-50 rounded-lg transition-colors">
+              <div className="font-medium">Modérer les commentaires</div>
+              <div className="text-sm text-gray-600">{comments.length} commentaire(s) à contrôler</div>
+            </Link>
             <Link href="/admin/notifications" className="block p-3 hover:bg-gray-50 rounded-lg transition-colors">
               <div className="font-medium">Envoyer une notification</div>
               <div className="text-sm text-gray-600">Communiquer avec les utilisateurs</div>
@@ -123,6 +163,10 @@ export default function AdminDashboard() {
             <Link href="/admin/progress-updates" className="block p-3 hover:bg-gray-50 rounded-lg transition-colors">
               <div className="font-medium">Valider avancements porteur</div>
               <div className="text-sm text-gray-600">Contrôler les mises à jour après financement</div>
+            </Link>
+            <Link href="/admin/account-deletion-requests" className="block p-3 hover:bg-gray-50 rounded-lg transition-colors">
+              <div className="font-medium">Traiter suppressions de compte</div>
+              <div className="text-sm text-gray-600">{accountDeletionRequests.length} demande(s) en attente</div>
             </Link>
           </div>
         </div>
@@ -159,6 +203,40 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-xl shadow-sm mt-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold">Derniers avancements soumis</h2>
+          <Link href="/admin/progress-updates" className="text-sm text-primary hover:underline">
+            Voir tous
+          </Link>
+        </div>
+
+        {submittedProgressUpdates.length === 0 ? (
+          <p className="text-gray-600">Aucun avancement en attente de validation.</p>
+        ) : (
+          <div className="space-y-3">
+            {submittedProgressUpdates.slice(0, 5).map((update) => (
+              <Link
+                key={update.id}
+                href="/admin/progress-updates"
+                className="block border border-gray-100 rounded-lg p-3 hover:bg-gray-50 transition"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium">{update.projectTitle}</p>
+                    <p className="text-xs text-gray-600">{update.ownerEmail || 'Porteur non renseigne'}</p>
+                  </div>
+                  <p className="text-xs text-gray-500">{new Date(update.createdAt).toLocaleString('fr-FR')}</p>
+                </div>
+                <p className="text-sm text-gray-700 mt-2">
+                  Execution: <span className="font-semibold">{update.executionStatus}</span> • Avancement: <span className="font-semibold">{update.progressPercent}%</span>
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { projectsAPI } from '@/lib/api';
 import { ProjectCard } from '@/components/dashboard/ProjectCard';
 import { Search, Filter, Loader2, AlertCircle } from 'lucide-react';
@@ -59,12 +60,13 @@ export default function ProjectsPage() {
 
   const categoryOptions = [...baseCategoryOptions, ...dynamicCategoryOptions];
 
-  const formatCategoryLabel = (value: string) =>
-    value
+  function formatCategoryLabel(value: string) {
+    return value
       .split(' ')
       .filter(Boolean)
       .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
       .join(' ');
+  }
 
   const riskLevels = ['VERY_LOW', 'LOW', 'MODERATE', 'HIGH', 'VERY_HIGH'];
 
@@ -107,20 +109,25 @@ export default function ProjectsPage() {
   return (
     <div className="section-padding">
       <div className="container-custom">
-        {/* Header */}
         <div className="mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          <h1 className="text-4xl md:text-5xl font-semibold mb-4">
             Découvrez nos projets
           </h1>
-          <p className="text-gray-600 text-lg">
+          <p className="text-muted-foreground text-lg">
             {filteredProjects.length} projet(s) disponible(s) pour investissement
           </p>
+          <div className="mt-4">
+            <Link
+              href="/projects/special"
+              className="inline-flex items-center rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 transition-colors"
+            >
+              Voir les projets spéciaux
+            </Link>
+          </div>
         </div>
 
-        {/* Filters */}
-        <div className="bg-white p-6 rounded-xl shadow-sm mb-8">
+        <div className="bg-white p-6 rounded-2xl border border-border/70 shadow-sm mb-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
               <input
@@ -132,7 +139,6 @@ export default function ProjectsPage() {
               />
             </div>
 
-            {/* Category */}
             <select
               value={filters.category}
               onChange={(e) => setFilters({ ...filters, category: e.target.value })}
@@ -146,7 +152,6 @@ export default function ProjectsPage() {
               ))}
             </select>
 
-            {/* Risk Level */}
             <select
               value={filters.riskLevel}
               onChange={(e) => setFilters({ ...filters, riskLevel: e.target.value })}
@@ -160,7 +165,6 @@ export default function ProjectsPage() {
               ))}
             </select>
 
-            {/* Sort */}
             <select
               value={filters.sortBy}
               onChange={(e) => setFilters({ ...filters, sortBy: e.target.value as any })}
@@ -173,13 +177,12 @@ export default function ProjectsPage() {
           </div>
         </div>
 
-        {/* Projects Grid */}
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
             <Loader2 className="animate-spin text-primary" size={40} />
           </div>
         ) : isError ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+          <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
             <AlertCircle className="mx-auto text-red-600 mb-4" size={40} />
             <h3 className="text-lg font-semibold text-red-900 mb-2">Erreur de chargement</h3>
             <p className="text-red-700 mb-4">
@@ -196,7 +199,7 @@ export default function ProjectsPage() {
           <div className="text-center py-20">
             <Filter size={48} className="mx-auto text-gray-300 mb-4" />
             <h3 className="text-xl font-semibold mb-2">Aucun projet trouvé</h3>
-            <p className="text-gray-600">
+            <p className="text-muted-foreground">
               {projects && projects.length === 0
                 ? 'Aucun projet actif n\'est disponible pour le moment.'
                 : 'Essayez d\'ajuster vos filtres de recherche'}
