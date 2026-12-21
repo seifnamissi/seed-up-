@@ -3,7 +3,10 @@
   "services": {
     "backend": {
       "root": "backend",
-      "framework": "express"
+      "framework": "express",
+      "entrypoint": "src/app.js",
+      "installCommand": "npm install",
+      "buildCommand": "npm run prisma:generate"
     },
     "dashboard": {
       "root": "dashboard",
@@ -18,29 +21,25 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "backend",
-        "path": "/api/$1"
+        "service": "backend"
       }
     },
     {
       "source": "/uploads/(.*)",
       "destination": {
-        "service": "backend",
-        "path": "/uploads/$1"
+        "service": "backend"
       }
     },
     {
       "source": "/dashboard/(.*)",
       "destination": {
-        "service": "dashboard",
-        "path": "/$1"
+        "service": "dashboard"
       }
     },
     {
       "source": "/dashboard",
       "destination": {
-        "service": "dashboard",
-        "path": "/"
+        "service": "dashboard"
       }
     },
     {
