@@ -166,7 +166,11 @@ export const NotificationsManagementPage = () => {
     setConfirmDeleteId(notificationId);
   };
 
-  const columns = [
+  const columns: Array<{
+    header: string;
+    accessor: keyof Notification | ((row: Notification) => string | number);
+    cell?: (value: any, row: Notification) => React.ReactNode;
+  }> = [
     {
       header: 'Title',
       accessor: 'title',

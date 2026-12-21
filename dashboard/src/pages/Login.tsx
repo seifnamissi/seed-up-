@@ -4,7 +4,7 @@ import { useAuthStore } from '@contexts/authStore';
 import { Button } from '@components/Button';
 import '../styles/auth.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 const ADMIN_ROLES = ['ADMIN_SUPER', 'ADMIN_COMPLIANCE', 'ADMIN_FINANCIAL'];
 
 /** Build a dev-only JWT whose payload contains email + roles so the backend

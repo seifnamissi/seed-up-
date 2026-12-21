@@ -235,7 +235,7 @@ export function getImageUrl(imageUrl?: string): string {
   
   // If it's a relative path, prepend the API URL
   if (imageUrl.startsWith('/')) {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
     return `${apiUrl}${imageUrl}`;
   }
   

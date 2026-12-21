@@ -1,5 +1,5 @@
 import React from 'react';
-import type { RiskLevel } from '@types/index';
+import type { RiskLevel } from '../types/index';
 
 interface RiskIndicatorProps {
   riskLevel?: RiskLevel;

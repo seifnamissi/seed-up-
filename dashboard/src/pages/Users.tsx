@@ -34,8 +34,8 @@ export const UsersManagementPage = () => {
     retry: false,
   });
 
-  const walletMap = new Map(
-    (walletsList?.data || []).map((wallet: any) => [wallet.userId, wallet])
+  const walletMap = new Map<string, any>(
+    (walletsList?.data || []).map((wallet: any) => [wallet.userId, wallet] as [string, any])
   );
 
   const suspendMutation = useMutation({

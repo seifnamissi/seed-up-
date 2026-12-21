@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Helper to get token from Zustand persist storage
 const getAuthToken = (): string | null => {

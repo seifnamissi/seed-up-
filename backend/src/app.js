@@ -87,6 +87,10 @@ app.use((req, res, next) => {
 });
 app.use(limiter);
 
+// Routes API accessibles directement ou préfixées /api sur Vercel
+app.use(apiRouter);
+app.use('/api', apiRouter);
+
 // Disable cache for API responses to ensure fresh data
 app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -94,8 +98,6 @@ app.use((req, res, next) => {
   res.set('Expires', '0');
   next();
 });
-
-app.use(apiRouter);
 
 app.use(errorHandler);
 

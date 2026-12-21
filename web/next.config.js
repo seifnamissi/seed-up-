@@ -5,7 +5,7 @@ const nextConfig = {
     return [
       {
         source: '/backend-api/:path*',
-        destination: 'http://127.0.0.1:3000/:path*',
+        destination: '/api/:path*',
       },
     ];
   },
@@ -25,7 +25,7 @@ const nextConfig = {
     ],
   },
   env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || '/backend-api',
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || '/api',
   },
 };
 
