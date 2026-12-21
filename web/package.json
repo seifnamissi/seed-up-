@@ -2,6 +2,9 @@
   "name": "seedup-web",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "predev": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true })\"",
     "dev": "next dev -H 0.0.0.0 -p 3001",
