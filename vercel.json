@@ -4,9 +4,9 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "src/app.js",
+      "entrypoint": "api/index.js",
       "installCommand": "npm install",
-      "buildCommand": "npm run prisma:generate"
+      "buildCommand": "npx prisma generate"
     },
     "dashboard": {
       "root": "dashboard",
@@ -18,35 +18,10 @@
     }
   },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "backend"
-      }
-    },
-    {
-      "source": "/uploads/(.*)",
-      "destination": {
-        "service": "backend"
-      }
-    },
-    {
-      "source": "/dashboard/(.*)",
-      "destination": {
-        "service": "dashboard"
-      }
-    },
-    {
-      "source": "/dashboard",
-      "destination": {
-        "service": "dashboard"
-      }
-    },
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "web"
-      }
-    }
+    { "source": "/api/(.*)", "destination": { "service": "backend", "path": "/api/$1" } },
+    { "source": "/uploads/(.*)", "destination": { "service": "backend", "path": "/uploads/$1" } },
+    { "source": "/dashboard/(.*)", "destination": { "service": "dashboard", "path": "/$1" } },
+    { "source": "/dashboard", "destination": { "service": "dashboard", "path": "/" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
   ]
 }
