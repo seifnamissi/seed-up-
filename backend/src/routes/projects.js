@@ -10,6 +10,7 @@ const { validate } = require('../middleware/validate');
 const { asyncHandler } = require('../utils/asyncHandler');
 const projectService = require('../services/projectService');
 const scoringService = require('../services/ScoringService');
+const { uploadPublicImage } = require('../services/storageService');
 
 const router = express.Router();
 
@@ -23,13 +24,7 @@ try {
 }
 
 const projectDocumentUpload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, projectDocumentsUploadDir),
-    filename: (_req, file, cb) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      cb(null, 'project-doc-' + uniqueSuffix + path.extname(file.originalname));
-    },
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -268,7 +263,7 @@ router.post('/admin/progress-updates/:updateId/reject', authMiddleware, requireR
 router.post('/upload-document', authMiddleware, requireRoles('PORTEUR', 'INVESTOR', 'ADMIN_SUPER'), projectDocumentUpload.single('document'), asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Aucun fichier recu' });
 
-  const url = `${process.env.BACKEND_URL || 'http://localhost:3000'}/uploads/project-documents/${req.file.filename}`;
+  const url = await uploadPublicImage(req.file, 'project-documents');
   res.json({
     url,
     fileName: req.file.originalname,
@@ -456,7 +451,7 @@ router.post('/:id/rates/finalize', authMiddleware, requireRoles('ADMIN_SUPER', '
 }));
 
 router.post('/', authMiddleware, requireRoles('PORTEUR', 'INVESTOR', 'ADMIN_SUPER'), requireKycApproved, validate(createProjectSchema), asyncHandler(async (req, res) => {
-  const imageUrl = req.file ? `/uploads/${req.file.filename}` : req.validated.body.imageUrl;
+  const imageUrl = req.file ? await uploadPublicImage(req.file, 'projects') : req.validated.body.imageUrl;
 
   if (!imageUrl) {
     return res.status(400).json({ error: 'Project image is required' });
@@ -517,7 +512,7 @@ router.post('/admin/create', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_
   }
 
   // Generate image URL from uploaded file
-  const imageUrl = `/uploads/${req.file.filename}`;
+  const imageUrl = await uploadPublicImage(req.file, 'projects');
   console.log('Generated image URL:', imageUrl);
 
   // Validate and convert numbers
@@ -592,7 +587,7 @@ router.post('/admin/special/create', authMiddleware, requireRoles('ADMIN_SUPER',
     return res.status(400).json({ error: 'Minimum rate cannot exceed maximum rate' });
   }
 
-  const imageUrl = `/uploads/${req.file.filename}`;
+  const imageUrl = await uploadPublicImage(req.file, 'projects');
 
   const project = await projectService.createProject({
     title,
@@ -655,7 +650,7 @@ router.patch('/:id/image', authMiddleware, requireRoles('ADMIN_SUPER', 'ADMIN_CO
     return res.status(400).json({ error: 'Image file is required' });
   }
 
-  const imageUrl = `/uploads/${req.file.filename}`;
+  const imageUrl = await uploadPublicImage(req.file, 'projects');
   const project = await projectService.updateProjectImage(req.params.id, imageUrl, req.user.id);
   
   if (!project) {

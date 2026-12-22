@@ -13,22 +13,7 @@ const { prisma } = require('../prisma/client');
 const router = express.Router();
 
 // Multer for KYC document uploads (images + PDF)
-const kycUploadDir = process.env.VERCEL
-  ? path.join(require('os').tmpdir(), 'seedup-kyc')
-  : path.join(__dirname, '../../uploads/kyc');
-try {
-  if (!fs.existsSync(kycUploadDir)) fs.mkdirSync(kycUploadDir, { recursive: true });
-} catch (error) {
-  console.warn('KYC upload directory unavailable:', error.message);
-}
-
-const kycStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, kycUploadDir),
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, 'kyc-' + uniqueSuffix + path.extname(file.originalname));
-  },
-});
+const kycStorage = multer.memoryStorage();
 
 const kycUpload = multer({
   storage: kycStorage,
