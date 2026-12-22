@@ -13,8 +13,14 @@ const scoringService = require('../services/ScoringService');
 
 const router = express.Router();
 
-const projectDocumentsUploadDir = path.join(__dirname, '../../uploads/project-documents');
-if (!fs.existsSync(projectDocumentsUploadDir)) fs.mkdirSync(projectDocumentsUploadDir, { recursive: true });
+const projectDocumentsUploadDir = process.env.VERCEL
+  ? path.join(require('os').tmpdir(), 'seedup-project-documents')
+  : path.join(__dirname, '../../uploads/project-documents');
+try {
+  if (!fs.existsSync(projectDocumentsUploadDir)) fs.mkdirSync(projectDocumentsUploadDir, { recursive: true });
+} catch (error) {
+  console.warn('Upload directory unavailable:', error.message);
+}
 
 const projectDocumentUpload = multer({
   storage: multer.diskStorage({

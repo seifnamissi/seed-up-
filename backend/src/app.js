@@ -13,10 +13,16 @@ const { errorHandler } = require('./middleware/errorHandler');
 const app = express();
 
 // Ensure uploads directory exists
-const uploadDir = path.join(__dirname, '../uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-  console.log('Created uploads directory:', uploadDir);
+const uploadDir = process.env.VERCEL
+  ? path.join(require('os').tmpdir(), 'seedup-uploads')
+  : path.join(__dirname, '../uploads');
+try {
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+    console.log('Created uploads directory:', uploadDir);
+  }
+} catch (error) {
+  console.warn('Upload directory unavailable:', error.message);
 }
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -76,7 +82,7 @@ app.use((req, res, next) => {
 });
 
 // Serve static files from uploads directory
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(uploadDir));
 
 // Stripe webhook must receive raw body
 app.use('/webhooks/stripe', express.raw({ type: 'application/json' }));
