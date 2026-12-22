@@ -32,7 +32,6 @@ app.use(morgan('dev'));
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '../uploads');
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
